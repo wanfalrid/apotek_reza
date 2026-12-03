@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { LAST_CHAPTER, damp, layout, motion, scrollState } from '../lib/store'
@@ -19,9 +19,18 @@ const look = new Vector3()
 export function Director() {
   const timeline = useMemo(() => buildSceneTimeline(s), [])
   if (import.meta.env.DEV) (window as unknown as { __scroll: typeof scrollState }).__scroll = scrollState
-  const { camera, size } = useThree()
+  const { camera, size, gl } = useThree()
+  // Draw calls per frame (all passes), for tuning: window.__scene in development or with ?scene-stats.
+  const stats = useMemo(() => import.meta.env.DEV || new URLSearchParams(location.search).has('scene-stats'), [])
+  useEffect(() => {
+    if (stats) gl.info.autoReset = false
+  }, [gl, stats])
 
   useFrame((_, dt) => {
+    if (stats) {
+      ;(window as unknown as { __scene: object }).__scene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles }
+      gl.info.reset()
+    }
     const delta = Math.min(dt, 1 / 20)
     scrollState.current += (scrollState.target - scrollState.current) * damp(motion.reduced ? 14 : 2.8, delta)
     if (Math.abs(scrollState.target - scrollState.current) < 1e-4) scrollState.current = scrollState.target

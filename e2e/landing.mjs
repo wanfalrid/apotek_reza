@@ -278,6 +278,22 @@ const groups = {
       await p.context().close()
     }
   },
+  async drawcalls() {
+    const page = await open()
+    await page.goto(`${BASE}/?scene-stats`)
+    await page.locator('canvas').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(2500)
+    const rows = []
+    for (const id of ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'konsultasi', 'kunjungi']) {
+      await scrollToSection(page, id)
+      await page.mouse.move(700 + rows.length, 400) // wake the on-demand frame loop
+      await page.waitForTimeout(400)
+      const st = await page.evaluate(() => window.__scene)
+      rows.push(`${id}=${st?.calls}`)
+    }
+    console.log('INFO  draw calls per frame: ' + rows.join(' '))
+    check('draw-call stats readable', rows.every((r) => !r.endsWith('undefined')), rows.join(' '))
+  },
 }
 
 try {

@@ -2,7 +2,15 @@
 import { chromium } from 'playwright-core'
 import { CHROME, FIXTURE, prepareOutput } from './support.mjs'
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173'
-const b = await chromium.launch({ executablePath: CHROME })
+// Against the preview: PREVIEW_USER/PREVIEW_PASS (Basic Auth), RESOLVE_IP, and ROLES=guest (staff
+// fixtures only exist locally).
+const host = new URL(BASE).host
+const b = await chromium.launch({
+  executablePath: CHROME,
+  args: process.env.RESOLVE_IP ? [`--host-resolver-rules=MAP ${host} ${process.env.RESOLVE_IP}`] : [],
+})
+const httpCredentials = process.env.PREVIEW_USER ? { username: process.env.PREVIEW_USER, password: process.env.PREVIEW_PASS } : undefined
+const roles = process.env.ROLES?.split(',')
 
 const audit = () => {
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r, g, b, a } }
@@ -44,7 +52,7 @@ const audit = () => {
 }
 
 async function login(email, pw) {
-  const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } })
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, httpCredentials })
   const p = await ctx.newPage()
   await p.goto(`${BASE}/masuk`); await p.getByLabel('Email').fill(email); await p.getByLabel('Password').fill(pw)
   await p.getByRole('button', { name: 'Masuk' }).click(); await p.waitForURL((u) => !u.pathname.startsWith('/masuk'))
@@ -60,11 +68,13 @@ const pages = {
 }
 let total = 0
 for (const [who, [cred, paths]] of Object.entries(pages)) {
-  const p = cred ? await login(...cred) : await (await b.newContext({ viewport: { width: 1366, height: 900 } })).newPage()
+  if (roles && !roles.includes(who)) continue
+  const p = cred ? await login(...cred) : await (await b.newContext({ viewport: { width: 1366, height: 900 }, httpCredentials })).newPage()
   for (const path of paths) {
     await p.goto(BASE + path); await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(path === '/' ? 1500 : 800)
     if (path === '/') { // landing: scroll through so reveal animations finish
-      for (let y = 0; y < 12000; y += 700) { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(250) }
+      const end = await p.evaluate(() => document.documentElement.scrollHeight)
+      for (let y = 0; y < end; y += 700) { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(250) }
     }
     const issues = await p.evaluate(audit)
     total += issues.length
