@@ -100,12 +100,14 @@ export function ChatStage() {
     if (capsuleFrame.current) capsuleFrame.current.getWorldPosition(centre)
     right.set(1, 0, 0).applyQuaternion(camera.quaternion)
     toCam.subVectors(camera.position, centre).normalize()
+    // Close to the capsule's depth so the lens (focused on the capsule) keeps them sharp.
     g.position
       .copy(centre)
-      .addScaledVector(right, layout.portrait ? 0 : -1.35)
-      .addScaledVector(toCam, 1.6)
-    g.position.y += layout.portrait ? 1.5 : 0.1
+      .addScaledVector(right, layout.portrait ? 0 : -0.55)
+      .addScaledVector(toCam, 0.55)
+    g.position.y += layout.portrait ? 1.35 : 0.15
     g.quaternion.copy(camera.quaternion)
+    g.scale.setScalar(layout.portrait ? 0.55 : 0.62)
 
     const rows = Math.min(shown, maxShown) + (isTyping ? 1 : 0)
     bubbles.current.forEach((b, i) => {
