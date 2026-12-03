@@ -35,7 +35,8 @@ export const BRAND = {
 
 type CapsuleMaterials = ReturnType<typeof createCapsuleMaterials>
 
-function createCapsuleMaterials() {
+/** Shared with the auth pages' panel capsule (components/auth/AuthCapsule). */
+export function createCapsuleMaterials() {
   const capOuter = new MeshPhysicalMaterial({
     color: new Color(BRAND.blueShell),
     roughness: 0.2,
@@ -72,7 +73,7 @@ function createCapsuleMaterials() {
 }
 
 /** Procedural halves. Each half's open rim sits at its local origin. */
-function ProceduralTop({ m }: { m: CapsuleMaterials }) {
+export function ProceduralTop({ m }: { m: CapsuleMaterials }) {
   const geo = useMemo(() => createShell(CAP), [])
   useEffect(() => () => (geo.outer.dispose(), geo.inner.dispose()), [geo])
   return (
@@ -83,7 +84,7 @@ function ProceduralTop({ m }: { m: CapsuleMaterials }) {
   )
 }
 
-function ProceduralBottom({ m }: { m: CapsuleMaterials }) {
+export function ProceduralBottom({ m }: { m: CapsuleMaterials }) {
   const geo = useMemo(() => createShell(BODY), [])
   useEffect(() => () => (geo.outer.dispose(), geo.inner.dispose()), [geo])
   return (
