@@ -168,7 +168,7 @@ export function Capsule({ useGltf }: CapsuleProps) {
 
     const idle = motion.reduced ? 0 : 1
     const bob = Math.sin(t * 0.7) * 0.07 * idle * s.capScale
-    root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY * (layout.portrait ? 2.6 : 1) + bob, s.capZ)
+    root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY * (layout.portrait ? 3.6 : 1) + bob, s.capZ)
     // Chapter 5: ride along the four stations, a little smaller.
     if (s.stationsVis > 0.001) {
       STATION_PATH.getPointAt(readStation() / 3, pathPoint).y += 0.45 // hover above the station icon
