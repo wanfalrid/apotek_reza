@@ -3,3 +3,4 @@ dist
 *.local
 .impeccable
 frontend/tsconfig.tsbuildinfo
+.superpowers/
