@@ -34,7 +34,7 @@ try {
     const benefits = await page.locator('[data-benefits] li').allInnerTexts()
     check(`${path}: three account benefits`, ['Riwayat pesanan', 'Unggah resep', 'Tanya apoteker'].every((b) => benefits.some((t) => t.includes(b))), benefits.join(' · '))
     await page.waitForTimeout(1500)
-    await page.screenshot({ path: `${out}${path.replace('/', '-')}.png` })
+    await page.screenshot({ path: `${out}/${path.slice(1)}.png` })
     if (path === '/masuk') {
       await page.setViewportSize({ width: 390, height: 844 })
       await page.waitForTimeout(800)
