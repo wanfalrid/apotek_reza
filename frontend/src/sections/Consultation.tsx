@@ -1,6 +1,48 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ConsultDisclaimer } from '../components/consult/ConsultDisclaimer'
 import { IconArrow, IconChat } from '../components/Icons'
+import { CHAT_EXAMPLES, CHAT_TOPICS } from '../lib/landing/chatExamples'
+import { openStatus } from '../lib/landing/hours'
+import { useStore } from '../lib/shop'
+import { interactState, type ChatTopic } from '../lib/store'
+import { chatState, restartChat } from '../scene/chat'
+import { keepAlive } from '../scene/frameloop'
+
+/** Mirrors the 3D conversation: how many messages are out, for the transcript and tests. */
+function useChatMirror(section: React.RefObject<HTMLElement | null>) {
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    let visible = false
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      if (visible && !raf) raf = requestAnimationFrame(tick)
+    })
+    const tick = () => {
+      raf = 0
+      const n = chatState().shown
+      setShown((v) => (v === n ? v : n))
+      if (section.current) section.current.dataset.chatShown = String(n)
+      if (visible) raf = requestAnimationFrame(tick)
+    }
+    if (section.current) io.observe(section.current)
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [section])
+  return shown
+}
+
+function useOpenStatusText() {
+  const { data } = useStore()
+  if (!data) return null
+  const st = openStatus(data.opening_hours, data.opening_hours_confirmed, new Date())
+  if (st.state === 'unknown') return 'Kirim pertanyaan kapan saja; apoteker menjawab pada jam operasional.'
+  if (st.state === 'open') return `Apoteker bertugas sekarang, sampai pukul ${st.closesAt}.`
+  return st.nextOpening ? `Apotek sedang tutup. Pertanyaan dijawab mulai ${st.nextOpening}.` : 'Kirim pertanyaan kapan saja; apoteker menjawab pada jam operasional.'
+}
 
 const POINTS = [
   { title: 'Penggunaan, dosis, efek samping, interaksi', body: 'Pilih topik, lalu ceritakan pertanyaan Anda. Obat yang sedang diminum dan alergi membantu apoteker menjawab tepat.' },
@@ -9,8 +51,20 @@ const POINTS = [
 ]
 
 export function Consultation() {
+  const section = useRef<HTMLElement>(null)
+  const shown = useChatMirror(section)
+  const status = useOpenStatusText()
+  const [topic, setTopic] = useState<ChatTopic>(interactState.chatTopic)
+  const pick = (t: ChatTopic) => {
+    interactState.chatTopic = t
+    restartChat()
+    setTopic(t)
+    keepAlive(8000)
+  }
+  const next = () => pick(CHAT_TOPICS[(CHAT_TOPICS.findIndex((t) => t.value === topic) + 1) % CHAT_TOPICS.length].value)
+
   return (
-    <section id="konsultasi" aria-labelledby="konsultasi-title" className="relative flex min-h-[150vh] items-center py-[18vh]">
+    <section ref={section} id="konsultasi" aria-labelledby="konsultasi-title" className="relative flex min-h-[150vh] items-center py-[18vh]">
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="max-w-[34rem]">
           <header data-reveal>
@@ -28,6 +82,26 @@ export function Consultation() {
               </li>
             ))}
           </ul>
+
+          <div className="panel mt-6 rounded-3xl p-5" data-reveal>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[0.82rem] font-semibold tracking-[0.06em] text-ink-mute uppercase">
+                Contoh percakapan · {CHAT_TOPICS.find((t) => t.value === topic)?.label}
+              </p>
+              <button type="button" onClick={next} className="btn btn-ghost min-h-9 px-4 text-[0.85rem]">
+                Lihat contoh lain
+              </button>
+            </div>
+            {/* The 3D bubbles beside this text show the same lines; this transcript is for screen readers. */}
+            <ol data-chat-transcript className="sr-only" aria-live="polite">
+              {CHAT_EXAMPLES[topic].slice(0, Math.max(shown, 1)).map((l, i) => (
+                <li key={i}>
+                  {l.from === 'apoteker' ? 'Apoteker' : 'Pembeli'}: {l.text}
+                </li>
+              ))}
+            </ol>
+            {status && <p className="mt-2 text-[0.9rem] text-ink-soft">{status}</p>}
+          </div>
 
           <div className="mt-6 flex flex-wrap gap-2.5" data-reveal>
             <Link to="/konsultasi" className="btn btn-primary">

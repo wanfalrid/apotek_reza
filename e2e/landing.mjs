@@ -192,6 +192,27 @@ const groups = {
     check('the active station shows its callout', (await waitHud(page, 'station.2', true, 1500)) >= 0)
     await page.screenshot({ path: `${out}/cara-pesan.png` })
   },
+  async konsultasi() {
+    const page = await open()
+    const store = await page.evaluate(async () => (await (await fetch('/api/store')).json()).data)
+    await scrollToSection(page, 'konsultasi')
+    const shown = () => page.evaluate(() => Number(document.getElementById('konsultasi').dataset.chatShown ?? 0))
+    const t0 = Date.now()
+    while ((await shown()) < 2 && Date.now() - t0 < 8000) await page.waitForTimeout(200)
+    check('example conversation plays when the chapter is on screen', (await shown()) >= 2, `${await shown()} bubbles`)
+    check('labelled as an example, not a testimonial', /Contoh percakapan/.test(await page.locator('#konsultasi').innerText()))
+    const before = await page.locator('#konsultasi [data-chat-transcript]').innerText()
+    await page.getByRole('button', { name: 'Lihat contoh lain' }).click()
+    await page.waitForTimeout(600)
+    const after = await page.locator('#konsultasi [data-chat-transcript]').innerText()
+    check('"Lihat contoh lain" switches topic', before !== after && (await shown()) <= 1, after.slice(0, 60))
+    const text = await page.locator('#konsultasi').innerText()
+    const neutral = /Kirim pertanyaan kapan saja; apoteker menjawab pada jam operasional/.test(text)
+    check('opening status follows confirmed hours only', store.opening_hours_confirmed ? !neutral : neutral, `confirmed=${store.opening_hours_confirmed}`)
+    check('IGD/119 disclaimer present', /119/.test(text))
+    await page.waitForTimeout(3500)
+    await page.screenshot({ path: `${out}/konsultasi.png` })
+  },
 }
 
 try {

@@ -10,6 +10,7 @@ import { Effects } from './Effects'
 import { Granules } from './Granules'
 import { DeskStage } from './stages/DeskStage'
 import { OrbitsStage } from './stages/OrbitsStage'
+import { ChatStage } from './stages/ChatStage'
 import { MapStage } from './stages/MapStage'
 import { RxSheetStage } from './stages/RxSheetStage'
 import { StationsStage } from './stages/StationsStage'
@@ -44,6 +45,7 @@ export default function Experience({ capsuleGltf }: ExperienceProps) {
         <RxSheetStage />
         <MapStage />
         <StationsStage />
+        <ChatStage />
         <Effects />
       </Canvas>
     </div>
