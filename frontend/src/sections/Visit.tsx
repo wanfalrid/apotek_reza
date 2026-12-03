@@ -1,6 +1,23 @@
 import { Link } from 'react-router'
 import { IconChat, IconClock, IconPin, Logo } from '../components/Icons'
+import { openStatus } from '../lib/landing/hours'
+import { useStore } from '../lib/shop'
 import { messages, useSiteInfo } from '../lib/siteInfo'
+
+/** "Buka sekarang · sampai 21.00" / "Tutup · buka besok pukul 08.00"; nothing until the hours are confirmed. */
+function OpenNow() {
+  const { data } = useStore()
+  if (!data?.opening_hours_confirmed) return null
+  const st = openStatus(data.opening_hours, true, new Date())
+  if (st.state === 'unknown') return null
+  const open = st.state === 'open'
+  return (
+    <p data-open-status className="mt-3 inline-flex items-center gap-2 text-[0.95rem] font-medium">
+      <span aria-hidden className={`size-2 rounded-full ${open ? 'bg-emerald-600' : 'bg-ink-mute'}`} />
+      {open ? `Buka sekarang · sampai pukul ${st.closesAt}` : `Tutup${st.nextOpening ? ` · buka ${st.nextOpening}` : ''}`}
+    </p>
+  )
+}
 
 export function Visit() {
   const { site, waLink, mapsLink } = useSiteInfo()
@@ -55,11 +72,16 @@ export function Visit() {
                 {site.openingHours.length ? 'Jam buka' : 'Apoteker'}
               </dt>
               {site.openingHours.length ? (
-                site.openingHours.map((h) => (
-                  <dd key={h.days} className="mt-1 leading-relaxed">
-                    {h.days}: <span className="tabular-nums">{h.hours}</span>
+                <>
+                  {site.openingHours.map((h) => (
+                    <dd key={h.days} className="mt-1 leading-relaxed">
+                      {h.days}: <span className="tabular-nums">{h.hours}</span>
+                    </dd>
+                  ))}
+                  <dd>
+                    <OpenNow />
                   </dd>
-                ))
+                </>
               ) : (
                 <dd className="mt-1 leading-relaxed">
                   {site.pharmacist.name}

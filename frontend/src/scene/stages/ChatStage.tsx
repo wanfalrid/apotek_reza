@@ -86,7 +86,8 @@ export function ChatStage() {
     const g = group.current
     if (!g) return
     const w = s.chatVis
-    g.visible = w > 0.01
+    // On portrait screens the copy covers the scene; the conversation is shown in the page instead.
+    g.visible = w > 0.01 && !layout.portrait
     if (!g.visible) return
     if (interactState.chatTopic !== topic) setTopic(interactState.chatTopic)
     const { shown, typing: isTyping, done } = chatState()

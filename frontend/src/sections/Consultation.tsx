@@ -92,11 +92,18 @@ export function Consultation() {
                 Lihat contoh lain
               </button>
             </div>
-            {/* The 3D bubbles beside this text show the same lines; this transcript is for screen readers. */}
-            <ol data-chat-transcript className="sr-only" aria-live="polite">
+            {/* Wide screens show these lines as 3D bubbles beside the copy (the list stays for screen
+                readers); on portrait screens the scene sits behind the copy, so the list is shown here. */}
+            <ol data-chat-transcript aria-live="polite" className="landscape:sr-only mt-3 flex flex-col gap-2">
               {CHAT_EXAMPLES[topic].slice(0, Math.max(shown, 1)).map((l, i) => (
-                <li key={i}>
-                  {l.from === 'apoteker' ? 'Apoteker' : 'Pembeli'}: {l.text}
+                <li
+                  key={i}
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[0.9rem] leading-snug ${
+                    l.from === 'apoteker' ? 'self-end bg-primary text-white' : 'self-start bg-white text-ink ring-1 ring-line'
+                  }`}
+                >
+                  <span className="sr-only">{l.from === 'apoteker' ? 'Apoteker' : 'Pembeli'}: </span>
+                  {l.text}
                 </li>
               ))}
             </ol>

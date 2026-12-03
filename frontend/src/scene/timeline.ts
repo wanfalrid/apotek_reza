@@ -83,8 +83,9 @@ export function buildSceneTimeline(s: SceneState) {
   tl.to(s, { offsetX: 1.7, tilt: 0.22, camR: 8.6, camPhi: 0.04, wobble: 0.6, focus: 8.6, duration: 1 }, 4)
 
   // 5 → 6  Kunjungi: the capsule recedes into the background, out of focus, clear of the
-  // centred call to action and the footer that slides in below.
-  tl.to(s, { capX: 4.4, capY: 0.9, capZ: -7, capScale: 0.9, tilt: 0.6, offsetX: 1, wobble: 0.5, camR: 9, focus: 5, bokeh: 2.5, duration: 1 }, 5)
+  // centred call to action and the footer that slides in below. The camera looks from behind
+  // since chapter 3 (camTheta = π), so screen-right is world −x and "further away" is world +z.
+  tl.to(s, { capX: -4.4, capY: 0.9, capZ: 7, capScale: 0.9, tilt: 0.6, offsetX: 1, wobble: 0.5, camR: 9, focus: 5, bokeh: 2.5, duration: 1 }, 5)
 
   // Pin the total length to exactly one unit per chapter.
   tl.set({}, {}, LAST_CHAPTER)

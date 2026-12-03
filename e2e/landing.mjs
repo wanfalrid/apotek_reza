@@ -213,6 +213,65 @@ const groups = {
     await page.waitForTimeout(3500)
     await page.screenshot({ path: `${out}/konsultasi.png` })
   },
+  async akhir() {
+    const page = await open()
+    const store = await page.evaluate(async () => (await (await fetch('/api/store')).json()).data)
+    await scrollToSection(page, 'kunjungi')
+    const status = page.locator('#kunjungi [data-open-status]')
+    check('Kunjungi: open status only when hours are confirmed',
+      store.opening_hours_confirmed ? /Buka sekarang|Tutup/.test(await status.innerText()) : (await status.count()) === 0,
+      `confirmed=${store.opening_hours_confirmed}`)
+    await page.screenshot({ path: `${out}/akhir-kunjungi.png` })
+    await page.context().close()
+
+    // Same chapter with confirmed hours (open around the clock): the status line appears.
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+    await ctx.route('**/api/store', async (route) => {
+      const res = await route.fetch()
+      const body = await res.json()
+      body.data.opening_hours_confirmed = true
+      body.data.opening_hours = Array(7).fill({ open: '00:00', close: '23:59' })
+      await route.fulfill({ response: res, json: body })
+    })
+    const confirmed = await ctx.newPage()
+    await confirmed.goto(`${BASE}/#kunjungi`)
+    await confirmed.waitForTimeout(3000)
+    const line = confirmed.locator('#kunjungi [data-open-status]')
+    check('Kunjungi with confirmed hours: "Buka sekarang"', (await line.count()) === 1 && /Buka sekarang/.test(await line.innerText()))
+    await ctx.close()
+
+    // Jumping straight from the top to Kunjungi leaves no stray callouts from other chapters.
+    const jump = await open()
+    await jump.getByRole('navigation').getByRole('link', { name: 'Kunjungi' }).first().click()
+    await jump.waitForTimeout(3000)
+    const stray = await jump.evaluate(() => [...document.querySelectorAll('[data-hud][data-visible="true"]')].map((e) => e.dataset.hud))
+    check('jump to #kunjungi: no stray HUD labels', stray.length === 0, stray.join(','))
+    await jump.context().close()
+
+    // Reduced motion: chapters show their end state at once.
+    const calm = await open({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
+    await scrollToSection(calm, 'resep')
+    await calm.getByRole('button', { name: 'Pindai resep' }).click()
+    await calm.waitForTimeout(500)
+    check('reduced motion: prescription is approved at once', /Disetujui apoteker/.test(await calm.locator('#resep').innerText()))
+    await scrollToSection(calm, 'konsultasi')
+    const n = await calm.evaluate(() => Number(document.getElementById('konsultasi').dataset.chatShown ?? 0))
+    check('reduced motion: the whole example conversation is shown', n === 4, `${n} bubbles`)
+    await calm.context().close()
+
+    for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
+      const p = await open(vp)
+      const wide = []
+      for (const id of ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'konsultasi', 'kunjungi']) {
+        await scrollToSection(p, id)
+        const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+        if (over > 0) wide.push(`${id}+${over}`)
+        if (vp.width === 390) await p.screenshot({ path: `${out}/hp-${id}.png` })
+      }
+      check(`${vp.width}×${vp.height}: no horizontal overflow`, wide.length === 0, wide.join(','))
+      await p.context().close()
+    }
+  },
 }
 
 try {
