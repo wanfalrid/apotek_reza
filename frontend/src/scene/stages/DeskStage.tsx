@@ -34,7 +34,7 @@ export function DeskStage() {
       : new MeshPhysicalMaterial({ color: '#b5651d', roughness: 0.12, transmission: 0.55, thickness: 0.6, ior: 1.5, transparent: true })
     const plastic = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, transparent: true })
     const pill = new MeshStandardMaterial({ color: BRAND.blue, roughness: 0.3, transparent: true })
-    const mat = new MeshStandardMaterial({ map: makeMatTexture(), roughness: 0.85, transparent: true })
+    const mat = new MeshBasicMaterial({ map: makeMatTexture(), transparent: true, depthWrite: false })
     const shadow = new MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false, side: DoubleSide })
     return { ceramic, foil, clear, amber, plastic, pill, mat, shadow }
   }, [])
@@ -79,8 +79,8 @@ export function DeskStage() {
 
   return (
     <group ref={group}>
-      <mesh rotation-x={-Math.PI / 2} position={[0.6, FLOOR_Y, 0]} material={mats.mat}>
-        <planeGeometry args={[11, 7]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0.8, FLOOR_Y, -0.3]} material={mats.mat}>
+        <planeGeometry args={[9, 9]} />
       </mesh>
       {/* Soft shadow under the floating capsule. */}
       <mesh rotation-x={-Math.PI / 2} position={[0, FLOOR_Y + 0.01, 0]} scale={[2.6, 1.4, 1]} material={mats.shadow}>
@@ -88,7 +88,7 @@ export function DeskStage() {
       </mesh>
 
       <group ref={props}>
-        <group position={[-2.3, FLOOR_Y, -0.9]} rotation-y={0.4}>
+        <group position={[0.7, FLOOR_Y, -2.4]} rotation-y={0.4}>
           <mesh geometry={parts.mortar.bowl} material={mats.ceramic} />
           <mesh geometry={parts.mortar.pestle} material={mats.ceramic} position={[0.2, 0.62, 0]} rotation-z={-0.7} />
           <mesh rotation-x={-Math.PI / 2} position-y={0.01} scale={1.7} material={mats.shadow}>
@@ -96,13 +96,13 @@ export function DeskStage() {
           </mesh>
         </group>
 
-        <group position={[1.95, FLOOR_Y + 0.015, 1.05]} rotation-y={-0.5}>
+        <group position={[0.9, FLOOR_Y + 0.015, 1.5]} rotation-y={-0.35}>
           <mesh geometry={parts.blister.tray} material={mats.foil} />
           <instancedMesh ref={domes} args={[parts.blister.dome, mats.clear, parts.blister.slots.length]} />
           <instancedMesh ref={pills} args={[parts.blister.pill, mats.pill, parts.blister.slots.length]} />
         </group>
 
-        <group position={[2.5, FLOOR_Y, -1.3]}>
+        <group position={[2.9, FLOOR_Y, -1.1]}>
           <mesh geometry={parts.bottle.glass} material={mats.amber} />
           <mesh geometry={parts.bottle.cap} material={mats.plastic} />
           <mesh rotation-x={-Math.PI / 2} position-y={0.01} scale={1.1} material={mats.shadow}>
@@ -110,7 +110,7 @@ export function DeskStage() {
           </mesh>
         </group>
 
-        <group position={[-1.5, FLOOR_Y + 0.01, 1.35]} rotation-y={0.9}>
+        <group position={[2.7, FLOOR_Y + 0.01, 1.2]} rotation-y={2.4}>
           <mesh geometry={parts.spoon.bowl} material={mats.plastic} />
           <mesh geometry={parts.spoon.handle} material={mats.plastic} />
         </group>

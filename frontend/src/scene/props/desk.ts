@@ -1,4 +1,4 @@
-import { BoxGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry, LatheGeometry, RepeatWrapping, SRGBColorSpace, SphereGeometry, Vector2 } from 'three'
+import { BoxGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry, LatheGeometry, SRGBColorSpace, SphereGeometry, Vector2 } from 'three'
 
 /** Procedural props for the opening "meja racik" (no model files). */
 
@@ -43,25 +43,32 @@ export function makeSpoon() {
   return { bowl, handle }
 }
 
-/** Cutting-mat texture in the brand palette: pale blue-grey with a fine blue grid and a ruler edge. */
+/**
+ * Work-mat texture: a fine blue grid on the studio colour that fades out radially, so the mat reads
+ * as a soft floor around the capsule and never draws hard lines behind the page text.
+ */
 export function makeMatTexture() {
   const size = 1024
   const c = document.createElement('canvas')
   c.width = c.height = size
   const g = c.getContext('2d')!
-  g.fillStyle = '#dde2ef'
-  g.fillRect(0, 0, size, size)
-  for (let i = 0; i <= 32; i++) {
-    const p = (i / 32) * size
-    g.strokeStyle = i % 4 === 0 ? 'rgba(0,1,156,0.28)' : 'rgba(0,1,156,0.1)'
-    g.lineWidth = i % 4 === 0 ? 2 : 1
+  g.clearRect(0, 0, size, size)
+  for (let i = 0; i <= 40; i++) {
+    const p = (i / 40) * size
+    g.strokeStyle = i % 5 === 0 ? 'rgba(0,1,156,0.30)' : 'rgba(0,1,156,0.12)'
+    g.lineWidth = i % 5 === 0 ? 2 : 1
     g.beginPath(); g.moveTo(p, 0); g.lineTo(p, size); g.stroke()
     g.beginPath(); g.moveTo(0, p); g.lineTo(size, p); g.stroke()
   }
+  // Radial fade: keep the centre, dissolve towards the edges.
+  g.globalCompositeOperation = 'destination-in'
+  const fade = g.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size / 2)
+  fade.addColorStop(0, 'rgba(0,0,0,1)')
+  fade.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = fade
+  g.fillRect(0, 0, size, size)
   const tex = new CanvasTexture(c)
   tex.colorSpace = SRGBColorSpace
-  tex.wrapS = tex.wrapT = RepeatWrapping
-  tex.repeat.set(2, 1.4)
   tex.anisotropy = 4
   return tex
 }

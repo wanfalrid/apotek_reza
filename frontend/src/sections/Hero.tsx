@@ -93,7 +93,7 @@ export function Hero() {
       <button
         type="button"
         onClick={pulse}
-        className="btn btn-ghost absolute top-[50svh] left-1/2 z-10 min-h-9 -translate-x-1/2 px-4 text-[0.82rem] lg:hidden"
+        className="btn btn-ghost absolute top-[34svh] right-4 z-10 min-h-9 px-4 text-[0.82rem] lg:hidden"
       >
         Buka kapsul
       </button>
