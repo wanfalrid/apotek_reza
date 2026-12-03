@@ -99,6 +99,74 @@ const groups = {
     await p4.screenshot({ path: `${out}/daftar-hp.png` })
     await phone.close()
   },
+  async detail() {
+    const yaw = (page) => page.locator('[data-yaw]').getAttribute('data-yaw').then(Number)
+    const ctx = await context()
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/produk`)
+    const list = await page.evaluate(async () => (await fetch('/api/products?per_page=48')).json())
+    const free = list.data.find((p) => !p.requires_prescription && !p.image_url)
+    const rx = list.data.find((p) => p.requires_prescription && !p.image_url)
+    await page.goto(`${BASE}/produk/${free.slug}`)
+    const canvas = page.locator('[data-yaw] canvas')
+    const shown = await canvas.waitFor({ timeout: 10000 }).then(() => true, () => false)
+    check('product page shows the 3D package', shown, free.slug)
+    if (!shown) return
+    check('captioned "Ilustrasi kemasan"', await page.getByText('Ilustrasi kemasan').first().isVisible())
+    await page.waitForTimeout(1500)
+    const box = await page.locator('[data-yaw]').boundingBox()
+    const y0 = await yaw(page)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 + i * 20, box.y + box.height / 2)
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    const y1 = await yaw(page)
+    check('dragging rotates the package', Math.abs(y1 - y0) > 20, `${y0}° → ${y1}°`)
+    await page.locator('[data-yaw]').focus()
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(300)
+    const y2 = await yaw(page)
+    check('arrow keys rotate the package', Math.abs(y2 - y1) > 10, `${y1}° → ${y2}°`)
+    await page.screenshot({ path: `${out}/detail.png` })
+
+    if (rx) {
+      // Going from one product page to another (history jump keeps the same page component).
+      await page.evaluate((slug) => { history.pushState({}, '', `/produk/${slug}`); dispatchEvent(new PopStateEvent('popstate')) }, rx.slug)
+      await page.waitForTimeout(500)
+      await page.locator('[data-yaw] canvas').waitFor({ timeout: 10000 }).catch(() => {})
+      const label = await page.locator('[data-yaw]').getAttribute('aria-label').catch(() => '')
+      check('another product: the viewer shows the new product', label?.includes(rx.name), label ?? '')
+      await page.waitForTimeout(1500)
+      const r0 = await yaw(page)
+      await page.mouse.move(5, 5)
+      await page.waitForTimeout(2000)
+      check('prescription product does not rotate by itself', (await yaw(page)) === r0, `${r0}° → ${await yaw(page)}°`)
+    } else check('prescription product available for the check', false, 'none without photo')
+    await ctx.close()
+
+    const noGl = await context()
+    await noGl.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) ? null : orig.call(this, type, ...a) }
+    })
+    const p2 = await noGl.newPage()
+    await p2.goto(`${BASE}/produk/${free.slug}`)
+    await p2.locator('main h1').waitFor()
+    await p2.waitForTimeout(2500)
+    check('without WebGL: the static illustration stays', (await p2.locator('main svg[data-kind]').count()) === 1 && (await p2.locator('[data-yaw]').count()) === 0)
+    await noGl.close()
+
+    const phone = await context({ width: 390, height: 844 })
+    const p3 = await phone.newPage()
+    await p3.goto(`${BASE}/produk/${free.slug}`)
+    await p3.locator('main h1').waitFor()
+    await p3.waitForTimeout(3000)
+    const over = await p3.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    check('390 px: no horizontal overflow on the product page', over <= 0, `${over}`)
+    await p3.screenshot({ path: `${out}/detail-hp.png` })
+    await phone.close()
+  },
 }
 
 try {

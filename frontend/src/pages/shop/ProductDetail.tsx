@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AddToCartButton } from '../../components/shop/AddToCartButton'
 import { GolonganBadge, PrescriptionBadge } from '../../components/shop/GolonganBadge'
-import { ProductImage } from '../../components/shop/ProductImage'
+import { PackageArt } from '../../components/shop/PackageArt'
+import { PackageIllustration, ProductImage } from '../../components/shop/ProductImage'
+import { packagingSpec } from '../../lib/packaging'
+import { hasWebGL, isWeakDevice } from '../../lib/weakDevice'
+
+// The 3D viewer (and the WebGL bundle) loads only here, after the page has rendered.
+const PackageViewer = lazy(() => import('../../components/shop/PackageViewer'))
 import { QuantityStepper } from '../../components/shop/QuantityStepper'
 import { ShopLayout } from '../../components/shop/SiteHeader'
 import { Alert } from '../../components/ui/Alert'
@@ -15,6 +21,9 @@ import { useProduct } from '../../lib/shop'
 export default function ProductDetail() {
   const { slug } = useParams()
   const { data: product, isPending, isError, error } = useProduct(slug)
+  // Same object while the product is unchanged, so the 3D model is not rebuilt on every render.
+  const spec = useMemo(() => (product ? packagingSpec(product) : null), [product])
+  const show3d = useMemo(() => !isWeakDevice() && hasWebGL(), [])
   const { data: user } = useMe()
   const [qty, setQty] = useState(1)
 
@@ -54,7 +63,17 @@ export default function ProductDetail() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <ProductImage product={product} className="rounded-3xl" />
+          {product.image_url ? (
+            <ProductImage product={product} className="rounded-3xl" />
+          ) : (
+            <PackageIllustration product={product} className="rounded-3xl">
+              {show3d && spec ? (
+                <Suspense fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
+                  <PackageViewer spec={spec} name={product.name} />
+                </Suspense>
+              ) : undefined}
+            </PackageIllustration>
+          )}
         </div>
 
         <div>
