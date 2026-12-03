@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { openPulse } from './pulse'
 import {
   Color,
   IcosahedronGeometry,
@@ -136,9 +137,12 @@ export function Granules() {
     frame.updateWorldMatrix(true, false)
     frame.getWorldPosition(centre)
 
+    // "Buka kapsul" in chapter 1: a short puff of granules out of the open capsule.
+    const spill = Math.max(s.spill, openPulse() * s.deskVis * 0.55)
+
     for (let i = 0; i < granules.length; i++) {
       const g = granules[i]
-      const wSpill = smoothstep(g.delay, g.delay + 0.6, s.spill)
+      const wSpill = smoothstep(g.delay, g.delay + 0.6, spill)
       const wRing = smoothstep(g.delay * 0.75, g.delay * 0.75 + 0.7, s.ring)
 
       home.copy(g.home).applyMatrix4(frame.matrixWorld)

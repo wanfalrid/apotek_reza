@@ -25,7 +25,7 @@ export const sceneState = {
   // camera
   camR: 9,
   camTheta: 0,
-  camPhi: 0.06,
+  camPhi: 0.3, // chapter 1 looks down at the work mat a little
   ahead: 0,
   turn: 0,
   offsetX: 0.7, // horizontal screen offset of the subject (+ = subject to the right)
@@ -54,7 +54,7 @@ export function buildSceneTimeline(s: SceneState) {
   const tl = gsap.timeline({ paused: true, defaults: { ease: E } })
 
   // 0 → 1  Katalog: the capsule opens, granules drift out. Subject moves right of the card grid.
-  tl.to(s, { open: 1, spill: 1, tilt: 0.3, camR: 9.6, offsetX: 1.9, focus: 9.6, duration: 1 }, 0)
+  tl.to(s, { open: 1, spill: 1, tilt: 0.3, camR: 9.6, camPhi: 0.06, offsetX: 1.9, focus: 9.6, duration: 1 }, 0)
   tl.to(s, { lift: 0, duration: 0.6 }, 0)
 
   // 1 → 2  Resep: align the gap with the lens, then dive straight through it.

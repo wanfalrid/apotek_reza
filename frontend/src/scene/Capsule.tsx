@@ -1,5 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { registerAnchor } from './anchors'
+import { openPulse } from './pulse'
 import { useGLTF } from '@react-three/drei'
 import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D } from 'three'
 import { damp, dragState, layout, motion } from '../lib/store'
@@ -136,8 +138,13 @@ export function Capsule({ useGltf }: CapsuleProps) {
 
   useEffect(() => {
     capsuleFrame.current = frame.current
+    // HUD callouts for "Buka kapsul": the blue shell and the space between the halves.
+    const offShell = registerAnchor('capsule.shell', (out) => (top.current ? top.current.localToWorld(out.set(0.45, 0.55, 0)) : null))
+    const offFill = registerAnchor('capsule.fill', (out) => (frame.current ? frame.current.localToWorld(out.set(0, 0, 0)) : null))
     return () => {
       capsuleFrame.current = null
+      offShell()
+      offFill()
     }
   }, [])
 
@@ -165,8 +172,10 @@ export function Capsule({ useGltf }: CapsuleProps) {
     yaw.current.rotation.y = Math.sin(t * 0.3) * 0.55 * s.wobble * idle + dragState.x
     frame.current.rotation.set(dragState.y + Math.sin(t * 0.45) * 0.05 * idle * s.wobble, 0, s.tilt)
 
-    top.current.position.y = s.open
-    bottom.current.position.y = -s.open
+    // "Buka kapsul" (chapter 1 only): the halves part on top of whatever the timeline sets.
+    const pulse = openPulse() * s.deskVis * 0.95
+    top.current.position.y = s.open + pulse
+    bottom.current.position.y = -s.open - pulse
   })
 
   const halves: [ReactNode, ReactNode] = useGltf

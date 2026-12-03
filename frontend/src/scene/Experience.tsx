@@ -8,6 +8,7 @@ import { Director } from './Director'
 import { FrameDriver } from './frameloop'
 import { Effects } from './Effects'
 import { Granules } from './Granules'
+import { DeskStage } from './stages/DeskStage'
 import { Studio } from './Studio'
 
 type ExperienceProps = {
@@ -32,6 +33,7 @@ export default function Experience({ capsuleGltf }: ExperienceProps) {
         <FrameDriver />
         <Director />
         <Studio />
+        <DeskStage />
         <Capsule useGltf={capsuleGltf} />
         <Granules />
         <Effects />

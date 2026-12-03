@@ -40,6 +40,17 @@ async function scrollToSection(page, id) {
   await page.waitForTimeout(1800)
 }
 
+/** Whether a HUD label (data-hud=<anchor>) is currently shown. */
+const hudShown = (page, anchor) => page.evaluate((a) => document.querySelector(`[data-hud="${a}"]`)?.dataset.visible === 'true', anchor)
+async function waitHud(page, anchor, shown, timeout) {
+  const t0 = Date.now()
+  while (Date.now() - t0 < timeout) {
+    if ((await hudShown(page, anchor)) === shown) return Date.now() - t0
+    await page.waitForTimeout(100)
+  }
+  return -1
+}
+
 const groups = {
   async struktur() {
     const page = await open()
@@ -52,6 +63,23 @@ const groups = {
     const consult = page.locator('#konsultasi')
     check('Konsultasi chapter: CTA to /konsultasi and IGD/119 disclaimer',
       (await consult.getByRole('link', { name: /Tanya apoteker/ }).getAttribute('href')) === '/konsultasi' && /119/.test(await consult.innerText()))
+  },
+  async pembuka() {
+    const page = await open()
+    await page.getByRole('button', { name: 'Buka kapsul' }).first().click()
+    const tShell = await waitHud(page, 'capsule.shell', true, 1000)
+    const tFill = await waitHud(page, 'capsule.fill', true, 1000)
+    check('"Buka kapsul" shows the Cangkang and Isi callouts within 1 s', tShell >= 0 && tFill >= 0, `${tShell} / ${tFill} ms`)
+    await page.screenshot({ path: `${out}/pembuka-terbuka.png` })
+    check('callouts hide again within 4 s', (await waitHud(page, 'capsule.shell', false, 4000)) >= 0)
+    await page.waitForTimeout(800)
+    await page.getByRole('button', { name: /Buka kapsul.*(seret|geser)/i }).focus()
+    await page.keyboard.press('Enter')
+    check('Enter on the capsule opens it too', (await waitHud(page, 'capsule.fill', true, 1000)) >= 0)
+    await page.screenshot({ path: `${out}/pembuka-meja.png` })
+    const m = await open({ width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+    await m.screenshot({ path: `${out}/pembuka-mobile.png` })
+    check('hero fits a 390px phone', (await m.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0)
   },
 }
 
