@@ -12,6 +12,9 @@ function clampPin(x: number, z: number) {
 
 type Move = (p: { x: number; z: number }) => void
 
+/** Map units around the pin that count as grabbing it rather than tapping a new spot. */
+const GRAB_RADIUS = 1.8
+
 function setPin(p: { x: number; z: number }, onMove: Move) {
   interactState.homePin = p
   onMove(p)
@@ -25,9 +28,18 @@ function setPin(p: { x: number; z: number }, onMove: Move) {
  */
 export function PinDragArea({ onMove }: { onMove: Move }) {
   const dragging = useRef(false)
-  const place = (e: PointerEvent) => {
+  // Grabbing the pin keeps the offset between finger and pin, so it does not jump
+  // (the visible pin head stands above the map, the ray meets the map further back).
+  const grab = useRef({ dx: 0, dz: 0 })
+  const place = (e: PointerEvent, start = false) => {
     const hit = screenToGround(e.clientX, e.clientY, MAP_Y)
-    if (hit) setPin(clampPin(hit.x, hit.z), onMove)
+    if (!hit) return
+    if (start) {
+      const pin = interactState.homePin
+      const near = Math.hypot(hit.x - pin.x, hit.z - pin.z) < GRAB_RADIUS
+      grab.current = near ? { dx: pin.x - hit.x, dz: pin.z - hit.z } : { dx: 0, dz: 0 }
+    }
+    setPin(clampPin(hit.x + grab.current.dx, hit.z + grab.current.dz), onMove)
   }
   return (
     <div
@@ -36,7 +48,7 @@ export function PinDragArea({ onMove }: { onMove: Move }) {
       onPointerDown={(e) => {
         dragging.current = true
         e.currentTarget.setPointerCapture(e.pointerId)
-        place(e)
+        place(e, true)
       }}
       onPointerMove={(e) => dragging.current && place(e)}
       onPointerUp={() => (dragging.current = false)}
