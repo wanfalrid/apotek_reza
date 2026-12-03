@@ -19,7 +19,10 @@ function labelTexture(spec: PackagingSpec, w: number, h: number, lines = spec.li
   g.fillRect(0, h * (1 - band * 0.35), w, h * band * 0.35)
   g.fillStyle = spec.ink
   g.textAlign = 'center'
-  const size = Math.round(Math.min(h * 0.13, (w * 1.6) / 18))
+  // As large as the label allows: limited by the free height and by the longest line's width.
+  const longest = Math.max(...lines.map((l) => l.length), 8)
+  const free = h * (1 - band * 1.35) * 0.82
+  const size = Math.round(Math.min(free / (lines.length * 1.2 + 0.9), (w * 1.75) / longest))
   g.font = `700 ${size}px system-ui, sans-serif`
   const top = h * 0.5 - ((lines.length - 1) * size * 1.2) / 2
   lines.forEach((l, i) => g.fillText(l, w / 2, top + i * size * 1.2))
@@ -73,12 +76,17 @@ export function buildPackage(spec: PackagingSpec, name: string): { group: Group;
     case 'blister': {
       // Upright strip: printed band on top, ten domes facing the camera.
       const { dome, pill, slots } = makeBlister()
-      const foil = new MeshStandardMaterial({ color: '#dfe3ee', metalness: 0.55, roughness: 0.35 })
+      const foil = new MeshStandardMaterial({ color: '#e9ecf4', metalness: 0.12, roughness: 0.42 })
       const clear = new MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, roughness: 0.1 })
       const white = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.5 })
       add(new RoundedBoxGeometry(1.6, 1.12, 0.03, 2, 0.012), foil)
       const label = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 220, wrapLabel(name, 24, 1), 0), roughness: 0.6 })
       add(new PlaneGeometry(1.5, 0.3), label).position.set(0, 0.39, 0.017)
+      // The printed foil back carries the name too.
+      const back = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 700, wrapLabel(name, 18, 2), 0.1), roughness: 0.6 })
+      const backPlane = add(new PlaneGeometry(1.5, 1.02), back)
+      backPlane.position.z = -0.017
+      backPlane.rotation.y = Math.PI
       dome.rotateX(Math.PI / 2)
       pill.rotateX(Math.PI / 2)
       pill.rotateY(Math.PI / 2)

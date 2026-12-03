@@ -167,6 +167,26 @@ const groups = {
     await p3.screenshot({ path: `${out}/detail-hp.png` })
     await phone.close()
   },
+  // Screenshots of one product per packaging kind (for review, no checks).
+  async galeri() {
+    const ctx = await context()
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/produk`)
+    const list = await page.evaluate(async () => (await fetch('/api/products?per_page=48')).json())
+    const kindOf = (u) => (/strip/i.test(u) ? 'blister' : /botol/i.test(u) ? 'botol' : /tube/i.test(u) ? 'tube' : /sachet|bungkus/i.test(u) ? 'sachet' : 'kotak')
+    const seen = new Set()
+    for (const p of list.data) {
+      const k = kindOf(p.unit)
+      if (seen.has(k) || p.image_url) continue
+      seen.add(k)
+      await page.goto(`${BASE}/produk/${p.slug}`)
+      await page.locator('[data-yaw] canvas').waitFor({ timeout: 10000 }).catch(() => {})
+      await page.waitForTimeout(1200)
+      await page.locator('main .aspect-square').first().screenshot({ path: `${out}/galeri-${k}.png` })
+    }
+    check('gallery covers the packaging kinds', seen.size >= 4, [...seen].join(','))
+    await ctx.close()
+  },
 }
 
 try {
