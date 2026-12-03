@@ -186,7 +186,7 @@ const groups = {
     }
     check('scrolling through the chapter moves the active step 1 → 4', seen.join(',') === '1,2,3,4', seen.join(','))
     await scrollToSection(page, 'cara-pesan')
-    await page.getByRole('button', { name: /^3/ }).click()
+    await page.locator('#cara-pesan li[data-step="3"] button').click()
     await page.waitForTimeout(900)
     check('clicking step 3 makes it current', (await current()).join(',') === '3', (await current()).join(','))
     check('the active station shows its callout', (await waitHud(page, 'station.2', true, 1500)) >= 0)

@@ -171,7 +171,7 @@ export function Capsule({ useGltf }: CapsuleProps) {
     root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY + bob, s.capZ)
     // Chapter 5: ride along the four stations, a little smaller.
     if (s.stationsVis > 0.001) {
-      STATION_PATH.getPointAt(readStation() / 3, pathPoint)
+      STATION_PATH.getPointAt(readStation() / 3, pathPoint).y += 0.45 // hover above the station icon
       root.current.position.lerp(pathPoint.add(root.current.position), s.stationsVis)
     }
     root.current.scale.setScalar(s.capScale * (1 - 0.42 * s.stationsVis))
