@@ -172,6 +172,26 @@ const groups = {
     check('arrow keys move the pin and update the text', (await readout.innerText()) !== before, (await readout.innerText()).replace(/\s+/g, ' '))
     check('note that the map is an illustration', /Ilustrasi/.test(await page.locator('#layanan').innerText()))
   },
+  async carapesan() {
+    const page = await open()
+    await scrollToSection(page, 'layanan')
+    const seen = []
+    const current = () => page.evaluate(() => [...document.querySelectorAll('#cara-pesan [aria-current="step"]')].map((e) => e.dataset.step))
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.wheel(0, 160)
+      await page.waitForTimeout(140)
+      const c = (await current())[0]
+      if (c && seen.at(-1) !== c) seen.push(c)
+      if (seen.length && (await page.evaluate(() => document.getElementById('konsultasi').getBoundingClientRect().top < innerHeight * 0.4))) break
+    }
+    check('scrolling through the chapter moves the active step 1 → 4', seen.join(',') === '1,2,3,4', seen.join(','))
+    await scrollToSection(page, 'cara-pesan')
+    await page.getByRole('button', { name: /^3/ }).click()
+    await page.waitForTimeout(900)
+    check('clicking step 3 makes it current', (await current()).join(',') === '3', (await current()).join(','))
+    check('the active station shows its callout', (await waitHud(page, 'station.2', true, 1500)) >= 0)
+    await page.screenshot({ path: `${out}/cara-pesan.png` })
+  },
 }
 
 try {

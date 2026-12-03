@@ -2,8 +2,9 @@ import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { registerAnchor } from './anchors'
 import { openPulse } from './pulse'
+import { STATION_PATH, readStation } from './stations'
 import { useGLTF } from '@react-three/drei'
-import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D } from 'three'
+import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D, Vector3 } from 'three'
 import { damp, dragState, layout, motion } from '../lib/store'
 import { BODY, BODY_REST_Y, CAP, CAP_REST_Y, createShell } from './capsuleGeometry'
 import { sceneState as s } from './timeline'
@@ -13,6 +14,7 @@ import { sceneState as s } from './timeline'
  * matrixWorld to place their "inside the capsule" positions.
  */
 export const capsuleFrame: { current: Object3D | null } = { current: null }
+const pathPoint = new Vector3()
 
 export const BRAND = {
   /** Logo blue. Used as-is for flat elements (orbit line, pellets). */
@@ -167,7 +169,12 @@ export function Capsule({ useGltf }: CapsuleProps) {
     const idle = motion.reduced ? 0 : 1
     const bob = Math.sin(t * 0.7) * 0.07 * idle * s.capScale
     root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY + bob, s.capZ)
-    root.current.scale.setScalar(s.capScale)
+    // Chapter 5: ride along the four stations, a little smaller.
+    if (s.stationsVis > 0.001) {
+      STATION_PATH.getPointAt(readStation() / 3, pathPoint)
+      root.current.position.lerp(pathPoint.add(root.current.position), s.stationsVis)
+    }
+    root.current.scale.setScalar(s.capScale * (1 - 0.42 * s.stationsVis))
 
     yaw.current.rotation.y = Math.sin(t * 0.3) * 0.55 * s.wobble * idle + dragState.x
     frame.current.rotation.set(dragState.y + Math.sin(t * 0.45) * 0.05 * idle * s.wobble, 0, s.tilt)
