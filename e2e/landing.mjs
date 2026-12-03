@@ -269,6 +269,12 @@ const groups = {
         if (vp.width === 390) await p.screenshot({ path: `${out}/hp-${id}.png` })
       }
       check(`${vp.width}×${vp.height}: no horizontal overflow`, wide.length === 0, wide.join(','))
+      if (vp.width === 390) {
+        await scrollToSection(p, 'konsultasi')
+        const list = p.locator('#konsultasi [data-chat-transcript]')
+        check('phone: the example conversation is shown in the page', await list.isVisible())
+        await list.screenshot({ path: `${out}/hp-chat.png` })
+      }
       await p.context().close()
     }
   },
