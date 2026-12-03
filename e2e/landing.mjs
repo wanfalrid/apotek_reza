@@ -134,19 +134,22 @@ const groups = {
     const store = await page.evaluate(async () => (await (await fetch('/api/store')).json()).data)
     await scrollToSection(page, 'layanan')
     const readout = page.locator('#layanan [aria-live]')
-    const pinBox = async () => page.evaluate(() => {
-      const m = document.querySelector('[data-hud="map.home"]')?.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/)
+    const anchorAt = async (id) => page.evaluate((id) => {
+      const m = document.querySelector(`[data-hud="${id}"]`)?.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/)
       return m ? { x: +m[1], y: +m[2] } : null
-    })
+    }, id)
+    const pinBox = () => anchorAt('map.home')
     const parse = (t) => ({ km: Number((t.match(/± ([\d,]+) km/) || [])[1]?.replace(',', '.')), fee: Number((t.match(/Rp\s?([\d.]+)/) || [])[1]?.replace(/\./g, '')) })
     const fee = (km) => store.shipping_flat + Math.ceil(km) * store.shipping_per_km
 
     const start = await pinBox()
     check('home pin is on screen', !!start, JSON.stringify(start))
-    // Drag the pin a little towards the pharmacy.
+    // Drag the pin halfway towards the pharmacy.
+    const shop = await anchorAt('map.store')
+    const mid = { x: (start.x + shop.x) / 2, y: (start.y + shop.y) / 2 }
     await page.mouse.move(start.x, start.y)
     await page.mouse.down()
-    await page.mouse.move(start.x - 60, start.y - 20, { steps: 8 })
+    await page.mouse.move(mid.x, mid.y, { steps: 8 })
     await page.mouse.up()
     await page.waitForTimeout(400)
     const near = parse(await readout.innerText())
@@ -154,7 +157,7 @@ const groups = {
     await page.screenshot({ path: `${out}/layanan-peta.png` })
 
     // Far away: outside the delivery radius.
-    await page.mouse.move(start.x - 60, start.y - 20)
+    await page.mouse.move(mid.x, mid.y)
     await page.mouse.down()
     await page.mouse.move(1430, 880, { steps: 12 })
     await page.mouse.up()
