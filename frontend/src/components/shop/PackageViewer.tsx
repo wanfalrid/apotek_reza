@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import type { PackagingSpec } from '../../lib/packaging'
 import { buildPackage } from '../../scene/packaging3d'
@@ -18,6 +18,8 @@ type Shared = {
 function Model({ spec, name, shared, wrapper }: { spec: PackagingSpec; name: string; shared: Shared; wrapper: React.RefObject<HTMLDivElement | null> }) {
   const pkg = useMemo(() => buildPackage(spec, name), [spec, name])
   useEffect(() => () => pkg.dispose(), [pkg])
+  // Always the current canvas's invalidate (onCreated runs only once per canvas).
+  shared.invalidate = useThree((s) => s.invalidate)
   const group = useRef<Group>(null)
   useFrame((state, dt) => {
     if (shared.auto()) {
@@ -39,31 +41,38 @@ function Model({ spec, name, shared, wrapper }: { spec: PackagingSpec; name: str
 export default function PackageViewer({ spec, name }: { spec: PackagingSpec; name: string }) {
   const wrapper = useRef<HTMLDivElement>(null)
   const state = useRef({ touched: false, onScreen: true, drag: null as number | null })
-  const shared = useMemo<Shared>(() => {
+  // One shared object for the viewer's lifetime; a new product only resets the angle.
+  const neutral = useRef(spec.neutral)
+  neutral.current = spec.neutral
+  const shared = useRef<Shared | null>(null)
+  if (!shared.current) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    return { yaw: START_YAW, invalidate: null, auto: () => !spec.neutral && !reduced && !state.current.touched && state.current.onScreen }
-  }, [spec])
+    shared.current = { yaw: START_YAW, invalidate: null, auto: () => !neutral.current && !reduced && !state.current.touched && state.current.onScreen }
+  }
+  const s = shared.current
 
   useLayoutEffect(() => {
     state.current.touched = false
+    s.yaw = START_YAW
     if (wrapper.current) wrapper.current.dataset.yaw = String(Math.round((START_YAW * 180) / Math.PI))
-  }, [spec])
+    s.invalidate?.()
+  }, [spec, s])
 
   useEffect(() => {
     const el = wrapper.current
     if (!el) return
     const io = new IntersectionObserver(([e]) => {
       state.current.onScreen = e.isIntersecting
-      shared.invalidate?.()
+      s.invalidate?.()
     })
     io.observe(el)
     return () => io.disconnect()
-  }, [shared])
+  }, [s])
 
   const turn = (by: number) => {
     state.current.touched = true
-    shared.yaw += by
-    shared.invalidate?.()
+    s.yaw += by
+    s.invalidate?.()
   }
 
   return (
@@ -97,12 +106,11 @@ export default function PackageViewer({ spec, name }: { spec: PackagingSpec; nam
         dpr={[1, 2]}
         camera={{ position: [0, 0.35, 4.4], fov: 32 }}
         gl={{ alpha: true, antialias: true }}
-        onCreated={(s) => (shared.invalidate = s.invalidate)}
       >
         <hemisphereLight args={['#ffffff', '#c9cfdf', 1.3]} />
         <directionalLight position={[3, 4, 5]} intensity={1.7} />
         <directionalLight position={[-4, 1, -2]} intensity={0.5} />
-        <Model spec={spec} name={name} shared={shared} wrapper={wrapper} />
+        <Model spec={spec} name={name} shared={s} wrapper={wrapper} />
       </Canvas>
     </div>
   )

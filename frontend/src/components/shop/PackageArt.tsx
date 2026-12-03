@@ -62,7 +62,7 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
     <g>
       <path d="M38 52 L58 38 L176 38 L156 52 Z" fill={shade(spec.body, -0.03)} />
       <path d="M156 52 L176 38 L176 156 L156 170 Z" fill={`url(#${g('side')})`} />
-      <rect x="38" y="52" width="118" height="118" fill={`url(#${g('face')})`} />
+      <rect data-face x="38" y="52" width="118" height="118" fill={`url(#${g('face')})`} />
       <rect x="38" y="52" width="118" height="16" fill={`url(#${g('accent')})`} />
       <rect x="38" y="154" width="118" height="5" fill={`url(#${g('accent')})`} opacity="0.6" />
       <Label spec={spec} cx={97} y={100} />
@@ -71,7 +71,7 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
   // The foil strip has room for one line: the name is wrapped to a single, wider line.
   blister: ({ spec, name, g }) => (
     <g transform="rotate(-8 100 110)">
-      <rect x="22" y="60" width="156" height="102" rx="10" fill="#dfe3ee" />
+      <rect data-face x="22" y="60" width="156" height="102" rx="10" fill="#dfe3ee" />
       <rect x="22" y="60" width="156" height="102" rx="10" fill={`url(#${g('gloss')})`} opacity="0.6" />
       <rect x="22" y="60" width="156" height="38" rx="10" fill={`url(#${g('face')})`} />
       <rect x="22" y="96" width="156" height="4" fill={`url(#${g('accent')})`} />
@@ -92,7 +92,7 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
     <g>
       <rect x="80" y="22" width="40" height="22" rx="4" fill={`url(#${g('accent')})`} />
       <path d="M86 44 H114 V54 Q144 62 144 84 V164 Q144 172 136 172 H64 Q56 172 56 164 V84 Q56 62 86 54 Z" fill={`url(#${g('face')})`} stroke={shade(spec.body, -0.14)} />
-      <rect x="56" y="92" width="88" height="58" fill={spec.body} />
+      <rect data-face x="56" y="92" width="88" height="58" fill={spec.body} />
       <rect x="56" y="92" width="88" height="6" fill={`url(#${g('accent')})`} />
       <rect x="62" y="70" width="10" height="92" rx="5" fill={`url(#${g('gloss')})`} />
       <Label spec={spec} cx={100} y={114} size={9.5} />
@@ -101,16 +101,16 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
   tube: ({ spec, g }) => (
     <g transform="rotate(-12 100 110)">
       <rect x="20" y="92" width="22" height="36" rx="5" fill={`url(#${g('accent')})`} />
-      <path d="M42 86 H160 L176 82 V138 L160 134 H42 Z" fill={`url(#${g('face')})`} stroke={shade(spec.body, -0.14)} />
+      <path data-face d="M42 86 H160 L176 82 V138 L160 134 H42 Z" fill={`url(#${g('face')})`} stroke={shade(spec.body, -0.14)} />
       <path d="M160 86 L176 82 V138 L160 134 Z" fill={`url(#${g('side')})`} />
       <rect x="42" y="86" width="118" height="5" fill={`url(#${g('accent')})`} />
       <rect x="46" y="96" width="110" height="8" rx="4" fill={`url(#${g('gloss')})`} />
-      <Label spec={spec} cx={100} y={112} size={9.5} />
+      <Label spec={spec} cx={100} y={spec.lines.length > 1 ? 103 : 110} size={9} />
     </g>
   ),
   sachet: ({ spec, g }) => (
     <g>
-      <path d={`M40 50 ${zigzag(40, 160, 50, -1)} L160 160 ${zigzag(160, 40, 160, 1)} Z`} fill={`url(#${g('face')})`} stroke={shade(spec.body, -0.14)} />
+      <path data-face d={`M40 50 ${zigzag(40, 160, 50, -1)} L160 160 ${zigzag(160, 40, 160, 1)} Z`} fill={`url(#${g('face')})`} stroke={shade(spec.body, -0.14)} />
       <rect x="40" y="58" width="120" height="14" fill={`url(#${g('accent')})`} />
       <rect x="40" y="142" width="120" height="8" fill={`url(#${g('accent')})`} opacity="0.5" />
       <rect x="48" y="78" width="104" height="6" rx="3" fill={`url(#${g('gloss')})`} />

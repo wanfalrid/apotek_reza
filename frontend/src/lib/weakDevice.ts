@@ -9,12 +9,13 @@ export function isWeakDevice(
 }
 
 let webgl: boolean | null = null
-/** One probe per page load on a throwaway canvas. */
+/** WebGL2 (three.js needs it), probed once per page load on a throwaway canvas that is released. */
 export function hasWebGL(): boolean {
   if (webgl === null) {
     try {
-      const c = document.createElement('canvas')
-      webgl = !!(c.getContext('webgl2') || c.getContext('webgl'))
+      const ctx = document.createElement('canvas').getContext('webgl2')
+      webgl = !!ctx
+      ctx?.getExtension('WEBGL_lose_context')?.loseContext()
     } catch {
       webgl = false
     }

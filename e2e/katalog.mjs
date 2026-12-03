@@ -187,6 +187,67 @@ const groups = {
     check('gallery covers the packaging kinds', seen.size >= 4, [...seen].join(','))
     await ctx.close()
   },
+  // Final-review findings.
+  async review() {
+    const ctx0 = await context()
+    const p0 = await ctx0.newPage()
+    await p0.goto(`${BASE}/produk`)
+    const list = await p0.evaluate(async () => (await fetch('/api/products?per_page=48')).json())
+    const free = list.data.find((p) => !p.requires_prescription && !p.image_url)
+    const rx = list.data.find((p) => p.requires_prescription && !p.image_url)
+    // Package labels stay on the package face (not just inside the svg).
+    await p0.waitForTimeout(1000)
+    const spills = await p0.evaluate(() => [...document.querySelectorAll('main article svg[data-kind]')].flatMap((svg) => {
+      const face = svg.querySelector('[data-face]')?.getBoundingClientRect()
+      if (!face) return [`${svg.dataset.kind}:no-face`]
+      return [...svg.querySelectorAll('text')].filter((t) => { const r = t.getBoundingClientRect(); return r.left < face.left - 2 || r.right > face.right + 2 || r.top < face.top - 2 || r.bottom > face.bottom + 2 })
+        .map((t) => `${svg.dataset.kind}:${t.textContent}`)
+    }))
+    check('every label stays on the package face', spills.length === 0, spills.slice(0, 4).join(' | '))
+    await ctx0.close()
+
+    const pageOk = async (init) => {
+      const ctx = await context()
+      await ctx.addInitScript(init)
+      const p = await ctx.newPage()
+      await p.goto(`${BASE}/produk/${free.slug}`)
+      await p.waitForTimeout(4000)
+      const ok = (await p.locator('main h1').count()) === 1 && (await p.locator('main svg[data-kind]').count()) === 1
+      await ctx.close()
+      return ok
+    }
+    check('WebGL1-only browser: product page with the static illustration', await pageOk(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { return type === 'webgl2' ? null : orig.call(this, type, ...a) }
+    }))
+    check('WebGL context fails after the probe: product page with the static illustration', await pageOk(() => {
+      const orig = HTMLCanvasElement.prototype.getContext
+      let n = 0
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) && n++ > 0 ? null : orig.call(this, type, ...a) }
+    }))
+
+    // Product changes in place (back to a cached product): the viewer still turns.
+    const ctx = await context()
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/produk/${rx.slug}`)
+    await page.locator('[data-yaw] canvas').waitFor({ timeout: 10000 })
+    await page.evaluate((slug) => { history.pushState({}, '', `/produk/${slug}`); dispatchEvent(new PopStateEvent('popstate')) }, free.slug)
+    await page.locator('[data-yaw] canvas').waitFor({ timeout: 10000 })
+    await page.waitForTimeout(800)
+    await page.goBack()
+    await page.waitForFunction((name) => document.querySelector('[data-yaw]')?.getAttribute('aria-label')?.includes(name), rx.name, { timeout: 10000 })
+    await page.waitForTimeout(800)
+    const yaw = () => page.locator('[data-yaw]').getAttribute('data-yaw').then(Number)
+    const y0 = await yaw()
+    const box = await page.locator('[data-yaw]').boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) await page.mouse.move(box.x + box.width / 2 + i * 20, box.y + box.height / 2)
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    check('after returning to a cached product the package still turns', Math.abs((await yaw()) - y0) > 20, `${y0}° → ${await yaw()}°`)
+    await ctx.close()
+  },
 }
 
 try {

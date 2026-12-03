@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { AddToCartButton } from '../../components/shop/AddToCartButton'
 import { GolonganBadge, PrescriptionBadge } from '../../components/shop/GolonganBadge'
 import { PackageArt } from '../../components/shop/PackageArt'
+import { ViewerBoundary } from '../../components/shop/ViewerBoundary'
 import { PackageIllustration, ProductImage } from '../../components/shop/ProductImage'
 import { packagingSpec } from '../../lib/packaging'
 import { hasWebGL, isWeakDevice } from '../../lib/weakDevice'
@@ -22,7 +23,11 @@ export default function ProductDetail() {
   const { slug } = useParams()
   const { data: product, isPending, isError, error } = useProduct(slug)
   // Same object while the product is unchanged, so the 3D model is not rebuilt on every render.
-  const spec = useMemo(() => (product ? packagingSpec(product) : null), [product])
+  const { slug: pSlug, name: pName, unit: pUnit, golongan: pGol, requires_prescription: pRx } = product ?? {}
+  const spec = useMemo(
+    () => (pSlug && pName !== undefined && pUnit !== undefined ? packagingSpec({ slug: pSlug, name: pName, unit: pUnit, golongan: pGol ?? null, requires_prescription: !!pRx }) : null),
+    [pSlug, pName, pUnit, pGol, pRx],
+  )
   const show3d = useMemo(() => !isWeakDevice() && hasWebGL(), [])
   const { data: user } = useMe()
   const [qty, setQty] = useState(1)
@@ -68,9 +73,11 @@ export default function ProductDetail() {
           ) : (
             <PackageIllustration product={product} className="rounded-3xl">
               {show3d && spec ? (
-                <Suspense fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
-                  <PackageViewer spec={spec} name={product.name} />
-                </Suspense>
+                <ViewerBoundary key={product.slug} fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
+                  <Suspense fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
+                    <PackageViewer spec={spec} name={product.name} />
+                  </Suspense>
+                </ViewerBoundary>
               ) : undefined}
             </PackageIllustration>
           )}
