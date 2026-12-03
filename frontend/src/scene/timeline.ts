@@ -61,7 +61,7 @@ export function buildSceneTimeline(s: SceneState) {
   tl.to(s, { tilt: 0, open: 1.25, camPhi: 0, offsetX: 0, wobble: 0, duration: 0.35, ease: 'power2.inOut' }, 1)
   tl.to(s, { ahead: 1, duration: 0.1, ease: 'none' }, 1.3)
   tl.to(s, { camR: -4.5, duration: 0.6, ease: 'power2.inOut' }, 1.4)
-  tl.to(s, { focus: 4.5, bokeh: 3, duration: 0.5 }, 1.5)
+  tl.to(s, { focus: 8.2, bokeh: 2.4, duration: 0.5 }, 1.5) // the prescription sheet (stages/RxSheetStage RX_DISTANCE)
 
   // 2 → 3  Ambil atau kirim: turn around and rise; granules settle into an orbit ring.
   tl.to(s, { turn: Math.PI, duration: 0.7 }, 2)

@@ -10,6 +10,8 @@ import { sceneState as s } from '../timeline'
 
 const W = 2.1
 const H = 2.9
+/** Distance from the lens; the timeline focuses the lens here in chapter 3. */
+export const RX_DISTANCE = 8.2
 
 function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
   const c = document.createElement('canvas')
@@ -81,9 +83,9 @@ export function RxSheetStage() {
 
     paper.opacity = w
     // The sheet floats up into place as the chapter arrives.
-    // Always ~4 units ahead of the camera after the dive (the camera sits further back on portrait).
-    const z = -4.5 * layout.distanceScale - 4.1
-    g.position.set(layout.portrait ? 0 : 1.25, (layout.portrait ? 0.55 : 0) + (1 - w) * -1.5 + Math.sin(clock.elapsedTime * 0.6) * 0.03, z)
+    // Always RX_DISTANCE ahead of the camera after the dive (the camera sits further back on portrait).
+    const z = -4.5 * layout.distanceScale - RX_DISTANCE
+    g.position.set(layout.portrait ? 0 : 1.9, (layout.portrait ? 0.55 : 0) + (1 - w) * -1.5 + Math.sin(clock.elapsedTime * 0.6) * 0.03, z)
     g.rotation.set(-0.08, -0.22, 0.04)
 
     if (beam.current) {
