@@ -19,6 +19,7 @@ class RegisterController extends Controller
     {
         $user = DB::transaction(function () use ($request) {
             $user = User::create($request->safe()->only(['name', 'email', 'phone', 'password']));
+            $user->forceFill(['terms_accepted_at' => now()])->save();
             $user->assignRole(Role::Customer->value);
 
             return $user;

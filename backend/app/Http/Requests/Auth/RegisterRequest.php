@@ -25,6 +25,7 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'string', 'regex:'.self::PHONE_REGEX],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'accept_terms' => ['accepted'],
         ];
     }
 
@@ -32,6 +33,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'phone.regex' => 'Nomor HP harus nomor seluler Indonesia, contoh 081234567890.',
+            'accept_terms.accepted' => 'Setujui Syarat Layanan dan Kebijakan Privasi untuk membuat akun.',
         ];
     }
 }

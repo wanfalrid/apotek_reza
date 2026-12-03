@@ -21,14 +21,14 @@ export default function Register() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<Values, unknown, Output>({ resolver: zodResolver(registerSchema) })
+  } = useForm<Values, unknown, Output>({ resolver: zodResolver(registerSchema), defaultValues: { accept_terms: false } })
 
   const onSubmit = handleSubmit(async (values) => {
     try {
       const user = await signup.mutateAsync(values)
       navigate(user.home_path, { replace: true })
     } catch (e) {
-      applyServerErrors(e, setError, ['name', 'email', 'phone', 'password', 'password_confirmation'])
+      applyServerErrors(e, setError, ['name', 'email', 'phone', 'password', 'password_confirmation', 'accept_terms'])
     }
   })
 
@@ -74,6 +74,33 @@ export default function Register() {
           error={errors.password_confirmation}
           {...register('password_confirmation')}
         />
+        <div>
+          <label className="flex items-start gap-3 text-[0.92rem] leading-relaxed">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 shrink-0 accent-primary"
+              aria-invalid={errors.accept_terms ? true : undefined}
+              aria-describedby={errors.accept_terms ? 'terms-error' : undefined}
+              {...register('accept_terms')}
+            />
+            <span>
+              Saya menyetujui{' '}
+              <Link to="/syarat-layanan" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">
+                Syarat Layanan
+              </Link>{' '}
+              dan{' '}
+              <Link to="/kebijakan-privasi" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">
+                Kebijakan Privasi
+              </Link>
+              , termasuk pengolahan data resep dan konsultasi kesehatan saya untuk melayani pesanan.
+            </span>
+          </label>
+          {errors.accept_terms?.message && (
+            <p id="terms-error" className="mt-1.5 text-[0.83rem] font-medium text-accent-700">
+              {errors.accept_terms.message}
+            </p>
+          )}
+        </div>
         <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full disabled:opacity-70">
           {isSubmitting && <Spinner className="size-4" />}
           Buat akun

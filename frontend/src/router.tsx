@@ -76,6 +76,8 @@ export const router = createBrowserRouter([
       { path: '/produk', lazy: page(() => import('./pages/shop/Products')) },
       { path: '/produk/:slug', lazy: page(() => import('./pages/shop/ProductDetail')) },
       { path: '/konsultasi', lazy: page(() => import('./pages/consult/ConsultHome')) },
+      { path: '/kebijakan-privasi', lazy: page(() => import('./pages/legal/PrivacyPolicy')) },
+      { path: '/syarat-layanan', lazy: page(() => import('./pages/legal/Terms')) },
       {
         element: <RequireRole roles={['customer']} />,
         children: [

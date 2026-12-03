@@ -58,6 +58,7 @@ export type RegisterInput = {
   phone: string
   password: string
   password_confirmation: string
+  accept_terms: boolean
 }
 
 export function useLogin() {

@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { IconChat, IconClock, IconPin, Logo } from '../components/Icons'
 import { messages, useSiteInfo } from '../lib/siteInfo'
 
@@ -129,7 +130,16 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-[0.8rem] text-on-dark-mute sm:flex-row sm:justify-between sm:px-8">
-          <p>© {year} {site.name}. Semua hak dilindungi.</p>
+          <p>
+            © {year} {site.name}. Semua hak dilindungi. ·{' '}
+            <Link to="/kebijakan-privasi" className="underline-offset-4 hover:text-white hover:underline">
+              Kebijakan Privasi
+            </Link>{' '}
+            ·{' '}
+            <Link to="/syarat-layanan" className="underline-offset-4 hover:text-white hover:underline">
+              Syarat Layanan
+            </Link>
+          </p>
           <p>Informasi di situs ini tidak menggantikan konsultasi dengan dokter atau apoteker.</p>
         </div>
       </div>

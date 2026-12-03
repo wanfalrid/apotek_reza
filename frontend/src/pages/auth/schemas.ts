@@ -30,6 +30,7 @@ export const registerSchema = z
     phone,
     password: newPassword,
     password_confirmation: z.string(),
+    accept_terms: z.boolean().refine((v) => v, 'Setujui Syarat Layanan dan Kebijakan Privasi untuk membuat akun.'),
   })
   .refine((v) => v.password === v.password_confirmation, {
     path: ['password_confirmation'],

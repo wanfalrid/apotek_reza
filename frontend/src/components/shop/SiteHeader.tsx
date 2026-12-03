@@ -134,6 +134,17 @@ export function ShopLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-svh bg-surface">
       <SiteHeader />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-1 px-4 py-6 text-[0.85rem] text-ink-mute sm:px-6">
+          <span>© {new Date().getFullYear()} Apotek Reza</span>
+          <Link to="/kebijakan-privasi" className="hover:text-ink">
+            Kebijakan Privasi
+          </Link>
+          <Link to="/syarat-layanan" className="hover:text-ink">
+            Syarat Layanan
+          </Link>
+        </div>
+      </footer>
     </div>
   )
 }

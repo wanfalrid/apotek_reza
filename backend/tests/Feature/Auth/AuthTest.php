@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Password;
 
 describe('register', function () {
     it('creates a customer account and signs it in', function () {
-        $response = $this->withHeaders(spa())->postJson('/api/auth/register', [
+        $response = $this->withHeaders(spa())->postJson('/api/auth/register', ['accept_terms' => true,
             'name' => 'Siti Aminah',
             'email' => 'Siti@Example.com',
             'phone' => '0812-3456-7890',
@@ -26,7 +26,7 @@ describe('register', function () {
     });
 
     it('ignores any attempt to self-assign a staff role', function () {
-        $this->withHeaders(spa())->postJson('/api/auth/register', [
+        $this->withHeaders(spa())->postJson('/api/auth/register', ['accept_terms' => true,
             'name' => 'Penyusup',
             'email' => 'penyusup@example.com',
             'phone' => '081234567891',
@@ -41,7 +41,7 @@ describe('register', function () {
     it('rejects a non-Indonesian phone number and a duplicate email', function () {
         User::factory()->customer()->create(['email' => 'ada@example.com']);
 
-        $this->withHeaders(spa())->postJson('/api/auth/register', [
+        $this->withHeaders(spa())->postJson('/api/auth/register', ['accept_terms' => true,
             'name' => 'X',
             'email' => 'ada@example.com',
             'phone' => '12345',
@@ -170,4 +170,13 @@ it('lets users edit their name and phone, but not email or role', function () {
         ->and($user->fresh()->hasRole('admin'))->toBeFalse();
 
     $this->actingAs($user)->withHeaders(spa())->patchJson('/api/auth/me', ['phone' => '12345'])->assertUnprocessable();
+});
+
+it('requires agreeing to the terms and records when', function () {
+    $payload = ['name' => 'Budi', 'email' => 'budi@example.com', 'phone' => '081234567890', 'password' => 'rahasia123', 'password_confirmation' => 'rahasia123'];
+
+    $this->withHeaders(spa())->postJson('/api/auth/register', $payload)->assertUnprocessable()->assertJsonValidationErrors('accept_terms');
+    $this->withHeaders(spa())->postJson('/api/auth/register', $payload + ['accept_terms' => true])->assertCreated();
+
+    expect(User::where('email', 'budi@example.com')->first()->terms_accepted_at)->not->toBeNull();
 });
