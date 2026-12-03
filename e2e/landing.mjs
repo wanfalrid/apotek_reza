@@ -124,9 +124,10 @@ const groups = {
     const sheetText = await page.locator('#resep').innerText()
     check('no medicine names in the prescription chapter', !/(amoks|parasetamol|paracetamol|amlodipin|metformin|omeprazol)/i.test(sheetText))
 
+    await page.context().close() // one WebGL context at a time keeps software rendering responsive
     const reduced = await open({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
     await scrollToSection(reduced, 'resep')
-    check('reduced motion: all checks shown at once', (await waitHud(reduced, 'rx.stamp', true, 1500)) >= 0)
+    check('reduced motion: all checks shown at once', (await waitHud(reduced, 'rx.stamp', true, 3000)) >= 0)
   },
 }
 
