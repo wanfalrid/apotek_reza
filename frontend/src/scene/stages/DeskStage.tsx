@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { DoubleSide, Group, InstancedMesh, Material, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D } from 'three'
-import { device, motion } from '../../lib/store'
+import { device, layout, motion } from '../../lib/store'
 import { BRAND } from '../Capsule'
 import { makeBlister, makeBottle, makeMatTexture, makeMortar, makeShadowTexture, makeSpoon } from '../props/desk'
 import { sceneState as s } from '../timeline'
@@ -19,6 +19,7 @@ if (typeof window !== 'undefined') {
 export function DeskStage() {
   const group = useRef<Group>(null)
   const props = useRef<Group>(null)
+  const front = useRef<Group>(null)
   const domes = useRef<InstancedMesh>(null)
   const pills = useRef<InstancedMesh>(null)
 
@@ -71,6 +72,8 @@ export function DeskStage() {
     }
     // The mat sinks away as the chapter ends; props tilt a little with the pointer.
     g.position.y = (1 - w) * -1.2
+    // Portrait: the copy sits right under the capsule, so props in front of it would cover the heading.
+    if (front.current) front.current.visible = !layout.portrait
     if (props.current && !motion.reduced) {
       props.current.rotation.y += (pointer.x * 0.06 - props.current.rotation.y) * 0.08
       props.current.rotation.x += (pointer.y * 0.03 - props.current.rotation.x) * 0.08
@@ -96,6 +99,7 @@ export function DeskStage() {
           </mesh>
         </group>
 
+        <group ref={front}>
         <group position={[0.9, FLOOR_Y + 0.015, 1.5]} rotation-y={-0.35}>
           <mesh geometry={parts.blister.tray} material={mats.foil} />
           <instancedMesh ref={domes} args={[parts.blister.dome, mats.clear, parts.blister.slots.length]} />
@@ -113,6 +117,7 @@ export function DeskStage() {
         <group position={[2.7, FLOOR_Y + 0.01, 1.2]} rotation-y={2.4}>
           <mesh geometry={parts.spoon.bowl} material={mats.plastic} />
           <mesh geometry={parts.spoon.handle} material={mats.plastic} />
+        </group>
         </group>
       </group>
     </group>

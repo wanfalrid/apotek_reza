@@ -70,6 +70,7 @@ const groups = {
     const tShell = await waitHud(page, 'capsule.shell', true, 1000)
     const tFill = await waitHud(page, 'capsule.fill', true, 1000)
     check('"Buka kapsul" shows the Cangkang and Isi callouts within 1 s', tShell >= 0 && tFill >= 0, `${tShell} / ${tFill} ms`)
+    await page.waitForTimeout(700)
     await page.screenshot({ path: `${out}/pembuka-terbuka.png` })
     check('callouts hide again within 4 s', (await waitHud(page, 'capsule.shell', false, 4000)) >= 0)
     await page.waitForTimeout(800)
