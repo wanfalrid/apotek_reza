@@ -180,3 +180,11 @@ it('requires agreeing to the terms and records when', function () {
 
     expect(User::where('email', 'budi@example.com')->first()->terms_accepted_at)->not->toBeNull();
 });
+
+it('explains rate limits in Indonesian', function () {
+    foreach (range(1, 21) as $i) {
+        $res = $this->withHeaders(spa())->postJson('/api/auth/login', ['email' => "x{$i}@example.com", 'password' => 'salah']);
+    }
+    $res->assertStatus(429)->assertHeader('Retry-After');
+    expect($res->json('message'))->toStartWith('Terlalu banyak percobaan. Coba lagi dalam ');
+});

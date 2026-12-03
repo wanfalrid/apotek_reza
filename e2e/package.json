@@ -1,0 +1,18 @@
+{
+  "name": "apotek-reza-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Uji browser end-to-end terhadap server dev (Vite :5173 + Laravel :8010 + Reverb :8080).",
+  "scripts": {
+    "auth": "node auth.mjs",
+    "shop": "node shop.mjs",
+    "pay": "node pay.mjs",
+    "admin": "node admin.mjs",
+    "delivery": "node delivery.mjs",
+    "consult": "node consult.mjs",
+    "contrast": "node contrast.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
