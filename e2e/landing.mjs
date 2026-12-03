@@ -294,6 +294,79 @@ const groups = {
     console.log('INFO  draw calls per frame: ' + rows.join(' '))
     check('draw-call stats readable', rows.every((r) => !r.endsWith('undefined')), rows.join(' '))
   },
+  async fokus() {
+    // 1. API down: fallback cards and fees, no undefined/NaN on screen.
+    const down = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+    await down.route('**/api/**', (r) => r.abort())
+    const p1 = await down.newPage()
+    p1.on('pageerror', (e) => errors.push(e.message))
+    await p1.goto(`${BASE}/`)
+    await p1.locator('canvas').waitFor({ timeout: 30000 })
+    await p1.waitForTimeout(2500)
+    const bad = []
+    for (const id of ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'konsultasi', 'kunjungi']) {
+      await scrollToSection(p1, id)
+      const t = await p1.evaluate(() => document.body.innerText + [...document.querySelectorAll('[data-hud]')].map((e) => e.textContent).join(' '))
+      if (/undefined|NaN/.test(t)) bad.push(id)
+    }
+    check('API down: no undefined/NaN in any chapter', bad.length === 0, bad.join(','))
+    const cards = await p1.locator('#katalog li').count()
+    check('API down: catalog shows the 6 fallback cards', cards === 6, `${cards}`)
+    await scrollToSection(p1, 'layanan')
+    const fee = await p1.locator('#layanan [aria-live]').first().innerText()
+    check('API down: fee readout is marked as an estimate', /Rp/.test(fee) && /estimasi/i.test(fee), fee)
+    await down.close()
+
+    // 2. Rotation mid-chapter: callouts stay on screen, no overflow.
+    const p2 = await open()
+    await scrollToSection(p2, 'layanan')
+    await p2.setViewportSize({ width: 390, height: 844 })
+    await p2.waitForTimeout(2000)
+    const over = await p2.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    const outside = await p2.evaluate(() => [...document.querySelectorAll('[data-hud][data-visible="true"]')]
+      .filter((e) => { const r = e.getBoundingClientRect(); return r.left < -2 || r.right > innerWidth + 2 || r.top < -2 || r.bottom > innerHeight + 2 })
+      .map((e) => e.dataset.hud))
+    check('rotate 1440→390 in layanan: no overflow, callouts inside the viewport', over <= 0 && outside.length === 0, `over=${over} outside=${outside.join(',')}`)
+    await p2.context().close()
+
+    // 3. Keyboard only.
+    const p3 = await open()
+    let found = false
+    for (let i = 0; i < 40 && !found; i++) {
+      await p3.keyboard.press('Tab')
+      found = await p3.evaluate(() => /Buka kapsul/.test(document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''))
+    }
+    const ring = await p3.evaluate(() => { const e = document.activeElement; const cs = getComputedStyle(e); return e.matches(':focus-visible') && (parseFloat(cs.outlineWidth) > 0 || cs.boxShadow !== 'none') })
+    await p3.keyboard.press('Enter')
+    check('keyboard: Tab reaches "Buka kapsul", focus ring visible, Enter opens it', found && ring && (await waitHud(p3, 'capsule.shell', true, 1000)) >= 0, `found=${found} ring=${ring}`)
+
+    await scrollToSection(p3, 'resep')
+    await p3.getByRole('button', { name: 'Pindai resep' }).focus()
+    await p3.keyboard.press('Enter')
+    await p3.waitForTimeout(600)
+    check('keyboard: Enter on "Pindai resep" starts the check', /Memeriksa|Disetujui/.test(await p3.locator('#resep').innerText()))
+
+    await scrollToSection(p3, 'layanan')
+    const slider = p3.getByRole('slider')
+    const v0 = await slider.getAttribute('aria-valuetext')
+    await slider.focus()
+    for (let i = 0; i < 4; i++) await p3.keyboard.press('ArrowRight')
+    await p3.waitForTimeout(300)
+    check('keyboard: arrow keys move the home pin', (await slider.getAttribute('aria-valuetext')) !== v0)
+
+    await scrollToSection(p3, 'cara-pesan')
+    await p3.locator('#cara-pesan li[data-step="3"] button').focus()
+    await p3.keyboard.press('Enter')
+    await p3.waitForTimeout(800)
+    check('keyboard: Enter on step 3 makes it current', (await p3.locator('#cara-pesan [aria-current="step"]').getAttribute('data-step')) === '3')
+
+    await scrollToSection(p3, 'konsultasi')
+    const label0 = await p3.locator('#konsultasi').getByText(/Contoh percakapan ·/).innerText()
+    await p3.getByRole('button', { name: 'Lihat contoh lain' }).focus()
+    await p3.keyboard.press('Enter')
+    await p3.waitForTimeout(400)
+    check('keyboard: Enter on "Lihat contoh lain" switches topic', (await p3.locator('#konsultasi').getByText(/Contoh percakapan ·/).innerText()) !== label0)
+  },
 }
 
 try {

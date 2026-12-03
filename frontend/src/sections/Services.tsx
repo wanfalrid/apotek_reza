@@ -22,7 +22,9 @@ function usePinEstimate() {
   const km = pinDistanceKm(pin, settings.radiusKm / MAP_RING)
   const est = shippingEstimate(km, settings)
   const kmText = km.toLocaleString('id-ID', { maximumFractionDigits: 1 })
-  const text = est.within ? `± ${kmText} km dari apotek · ongkir ${formatRupiah(est.fee!)}` : `± ${kmText} km · Di luar jangkauan antar ${settings.radiusKm} km`
+  // Without /api/store the fee comes from fallback settings: say it is only an estimate.
+  const feeLabel = data ? 'ongkir' : 'estimasi ongkir'
+  const text = est.within ? `± ${kmText} km dari apotek · ${feeLabel} ${formatRupiah(est.fee!)}` : `± ${kmText} km · Di luar jangkauan antar ${settings.radiusKm} km`
   return { text, setPin, est }
 }
 
