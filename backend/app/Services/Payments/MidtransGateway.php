@@ -43,10 +43,15 @@ class MidtransGateway implements PaymentGateway
 
         $minutes = max(15, (int) ceil(now()->diffInMinutes($payment->expires_at, false)));
 
-        $response = Http::withBasicAuth($this->serverKey, '')
-            ->acceptJson()
-            ->timeout(15)
-            ->post($this->snapBase().'/snap/v1/transactions', [
+        $request = Http::withBasicAuth($this->serverKey, '')->acceptJson()->timeout(15);
+        // Tell Midtrans where to send this transaction's notifications, so it does not depend on the
+        // dashboard setting. Skipped for non-public URLs (local development).
+        $notifyUrl = rtrim((string) config('app.url'), '/').'/api/payments/midtrans/notification';
+        if (str_starts_with($notifyUrl, 'https://') && ! str_contains($notifyUrl, 'localhost')) {
+            $request = $request->withHeaders(['X-Override-Notification' => $notifyUrl]);
+        }
+
+        $response = $request->post($this->snapBase().'/snap/v1/transactions', [
                 'transaction_details' => ['order_id' => $payment->reference, 'gross_amount' => $payment->amount],
                 'item_details' => $items,
                 'customer_details' => [

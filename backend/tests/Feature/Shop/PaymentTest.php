@@ -360,3 +360,12 @@ it('does not trust a status response with the wrong amount', function () {
 
     expect($order->fresh()->payment_status)->not->toBe(PaymentStatus::Paid);
 });
+
+it('tells Midtrans where to send notifications for each transaction', function () {
+    config(['app.url' => 'https://apotek.example.id']);
+    useMidtrans();
+    Http::fake(['*' => Http::response(['token' => 'snap-1', 'redirect_url' => 'x'], 201)]);
+    payOrder($this->customer, placedOrder($this->customer), 'midtrans')->assertOk();
+
+    Http::assertSent(fn ($r) => $r->hasHeader('X-Override-Notification', 'https://apotek.example.id/api/payments/midtrans/notification'));
+});
