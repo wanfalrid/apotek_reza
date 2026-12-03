@@ -36,7 +36,7 @@ export default function ConsultHome() {
           ) : !user ? (
             <div className="rounded-3xl bg-surface-2 p-6">
               <p className="font-semibold">Masuk untuk mulai bertanya</p>
-              <p className="mt-1 text-ink-soft">Percakapan tersimpan di akun Anda dan hanya bisa dibaca Anda dan apoteker yang menjawab.</p>
+              <p className="mt-1 text-ink-soft">Percakapan tersimpan di akun Anda. Yang bisa membacanya hanya Anda, apoteker, dan pengelola apotek.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link to="/masuk?next=%2Fkonsultasi" className="btn btn-primary">
                   Masuk

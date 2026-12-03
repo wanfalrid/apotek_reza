@@ -1,18 +1,41 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { HudLabel } from '../components/landing/HudLayer'
+import { keepAlive } from '../scene/frameloop'
+import { PULSE_MS } from '../scene/pulse'
 import { IconArrow, IconUpload } from '../components/Icons'
 import { useSiteInfo } from '../lib/siteInfo'
 import { scrollToChapter } from '../lib/scroll'
-import { clamp, dragState } from '../lib/store'
+import { clamp, dragState, interactState } from '../lib/store'
 
-/** Invisible zone over the capsule: horizontal drags rotate it, vertical swipes still scroll. */
-function DragZone() {
+/** Opens the capsule for a moment (granules puff out, callouts appear) and closes it again. */
+function useCapsulePulse() {
+  const [open, setOpen] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const pulse = () => {
+    interactState.openPulse = performance.now()
+    keepAlive(PULSE_MS + 400)
+    setOpen(true)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setOpen(false), PULSE_MS - 700)
+  }
+  return { open, pulse }
+}
+
+/**
+ * Invisible zone over the capsule: horizontal drags rotate it, vertical swipes still scroll,
+ * and a tap (or Enter / Space) opens it.
+ */
+function DragZone({ onOpen }: { onOpen: () => void }) {
   const last = useRef({ x: 0, y: 0, t: 0 })
+  const start = useRef({ x: 0, y: 0 })
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
     dragState.active = true
     dragState.vx = dragState.vy = 0
     last.current = { x: e.clientX, y: e.clientY, t: performance.now() }
+    start.current = { x: e.clientX, y: e.clientY }
   }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!dragState.active) return
@@ -26,7 +49,9 @@ function DragZone() {
     dragState.vy = dy / dt
     last.current = { x: e.clientX, y: e.clientY, t: now }
   }
-  const onUp = () => {
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    // A tap rather than a drag: open the capsule.
+    if (Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) < 6 && dragState.active) onOpen()
     dragState.active = false
     dragState.vx = clamp(dragState.vx, -8, 8)
     dragState.vy = clamp(dragState.vy, -4, 4)
@@ -38,14 +63,24 @@ function DragZone() {
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={onUp}
-      aria-hidden="true"
+      onPointerCancel={() => (dragState.active = false)}
+      onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dragState.vx = e.key === 'ArrowLeft' ? -4 : 4
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label="Buka kapsul. Seret untuk memutar."
     />
   )
 }
 
 export function Hero() {
   const { site } = useSiteInfo()
+  const { open, pulse } = useCapsulePulse()
   const go = (id: 'katalog' | 'resep') => (e: MouseEvent) => {
     e.preventDefault()
     scrollToChapter(id)
@@ -53,7 +88,21 @@ export function Hero() {
 
   return (
     <section id="hero" aria-labelledby="hero-title" className="relative h-[100svh] min-h-[620px]">
-      <DragZone />
+      <DragZone onOpen={pulse} />
+      {/* Phones and tablets: the hint block below is desktop-only, so the action sits under the capsule. */}
+      <button
+        type="button"
+        onClick={pulse}
+        className="btn btn-ghost absolute top-[34svh] right-4 z-10 min-h-9 px-4 text-[0.82rem] lg:hidden"
+      >
+        Buka kapsul
+      </button>
+      <HudLabel anchor="capsule.shell" show={open} side="right">
+        Cangkang kapsul
+      </HudLabel>
+      <HudLabel anchor="capsule.fill" show={open} side="left" tone="accent">
+        Isi: butiran obat
+      </HudLabel>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl items-end justify-between gap-10 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-12">
         <div className="pointer-events-auto max-w-[36rem]">
@@ -94,6 +143,9 @@ export function Hero() {
             <span className="inline-block h-px w-6 bg-current" aria-hidden="true" />
             Geser kapsul untuk memutarnya
           </p>
+          <button type="button" onClick={pulse} className="btn btn-ghost pointer-events-auto mt-3 min-h-10 px-4 text-[0.85rem]">
+            Buka kapsul
+          </button>
         </div>
       </div>
     </section>

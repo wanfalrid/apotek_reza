@@ -1,7 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { LAST_CHAPTER, damp, layout, motion, scrollState } from '../lib/store'
+import { projectAnchors } from './anchors'
+import { setActiveCamera } from './groundPicker'
+import { advanceSceneTime } from './sceneClock'
+import { keepAlive } from './frameloop'
+import { stageProgress, stageVisibility } from './stages/visibility'
 import { buildSceneTimeline, sceneState as s } from './timeline'
 
 const pos = new Vector3()
@@ -13,16 +18,42 @@ const look = new Vector3()
  * Runs first every frame: eases the chapter value toward the scroll target (inertia),
  * seeks the scene timeline, then places the camera.
  */
+const scratch = new Vector3()
+let lastPose = 0
+
 export function Director() {
   const timeline = useMemo(() => buildSceneTimeline(s), [])
   if (import.meta.env.DEV) (window as unknown as { __scroll: typeof scrollState }).__scroll = scrollState
-  const { camera, size } = useThree()
+  const { camera, size, gl } = useThree()
+  // Draw calls per frame (all passes), for tuning: window.__scene in development or with ?scene-stats.
+  const stats = useMemo(() => import.meta.env.DEV || new URLSearchParams(location.search).has('scene-stats'), [])
+  useEffect(() => {
+    if (stats) gl.info.autoReset = false
+  }, [gl, stats])
 
   useFrame((_, dt) => {
+    if (stats) {
+      ;(window as unknown as { __scene: object }).__scene = { calls: gl.info.render.calls, triangles: gl.info.render.triangles, pose: lastPose }
+      gl.info.reset()
+    }
+    advanceSceneTime(dt)
     const delta = Math.min(dt, 1 / 20)
     scrollState.current += (scrollState.target - scrollState.current) * damp(motion.reduced ? 14 : 2.8, delta)
     if (Math.abs(scrollState.target - scrollState.current) < 1e-4) scrollState.current = scrollState.target
-    timeline.progress(scrollState.current / LAST_CHAPTER)
+    else keepAlive()
+    // Reduced motion: no camera flight; the scene holds the nearest chapter's pose and the stages
+    // cross-fade (their weights below still follow the scroll position).
+    lastPose = motion.reduced ? Math.round(scrollState.current) : scrollState.current
+    timeline.progress(lastPose / LAST_CHAPTER)
+
+    const vis = stageVisibility(scrollState.current)
+    s.deskVis = vis.desk
+    s.orbitsVis = vis.orbits
+    s.rxVis = vis.rx
+    s.mapVis = vis.map
+    s.stationsVis = vis.stations
+    s.chatVis = vis.chat
+    Object.assign(s, stageProgress(scrollState.current))
 
     const aspect = size.width / size.height
     // Portrait screens: pull back so the capsule fits, and keep the subject centred.
@@ -30,6 +61,7 @@ export function Director() {
     const offsetScale = aspect < 1 ? 0 : Math.min(1, (aspect - 1) / 0.6)
     layout.portrait = aspect < 1
     layout.sideScale = offsetScale
+    layout.distanceScale = distanceScale
 
     const r = s.camR * distanceScale
     const cp = Math.cos(s.camPhi)
@@ -42,6 +74,9 @@ export function Director() {
     camera.lookAt(look)
     camera.translateX(-s.offsetX * offsetScale)
     if (aspect < 1) camera.translateY(-s.lift * 1.45 * distanceScale * 0.7)
+    camera.updateMatrixWorld()
+    setActiveCamera(camera, size.width, size.height)
+    projectAnchors(camera, size.width, size.height, scratch)
   })
 
   return null

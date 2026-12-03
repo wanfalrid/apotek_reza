@@ -157,6 +157,18 @@ Contoh di bawah sama dengan server produksi saat ini (2 vCPU, 2 GB RAM).
 **Pembaruan berikutnya:** `cd /var/www/apotek_reza && bash deploy/deploy.sh`
 (pull, composer, migrasi, cache, build frontend, restart worker).
 
+## Situs pratinjau
+
+Perubahan tampilan ditinjau dulu di https://apotekreza-uji.duckdns.org (Basic Auth; kredensial di
+`~/apotek-reza-pratinjau.txt` di server; `X-Robots-Tag: noindex`). Pratinjau hanya berisi frontend sebuah
+branch dan memakai backend produksi yang sama (`deploy/nginx/apotek-reza-uji.conf`).
+
+```bash
+bash /var/www/apotek_reza_uji/deploy/preview.sh feat/landing-3d   # build ulang pratinjau dari branch
+```
+
+Untuk e2e terhadap pratinjau: `BASE_URL=https://apotekreza-uji.duckdns.org PREVIEW_USER=uji PREVIEW_PASS=…`.
+
 ## Backup dan pemulihan
 
 - `deploy/backup.sh` dijalankan root setiap hari 02.30 (`/etc/cron.d/apotek-reza-backup`): dump database

@@ -1,5 +1,9 @@
+import { sceneTime } from './sceneClock'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { openPulse } from './pulse'
+import { orbitStore } from './orbitStore'
+import { orbitPoint } from './stages/OrbitsStage'
 import {
   Color,
   IcosahedronGeometry,
@@ -11,7 +15,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
-import { device, motion, smoothstep } from '../lib/store'
+import { device, interactState, motion, smoothstep } from '../lib/store'
 import { BRAND, capsuleFrame } from './Capsule'
 import { sceneState as s } from './timeline'
 
@@ -86,6 +90,7 @@ const ringP = new Vector3()
 const centre = new Vector3()
 const out = new Vector3()
 const fromLens = new Vector3()
+const orbitP = new Vector3()
 
 /** 150–300 pellets that live inside the capsule and leave it as the story unfolds. */
 export function Granules() {
@@ -128,17 +133,23 @@ export function Granules() {
     }
   }, [granules, geometry, material, orbitMaterial])
 
-  useFrame(({ clock, camera }) => {
+  useFrame(({ camera }) => {
     const m = mesh.current
     const frame = capsuleFrame.current
     if (!m || !frame) return
-    const t = motion.reduced ? 0 : clock.elapsedTime
+    const t = motion.reduced ? 0 : sceneTime()
     frame.updateWorldMatrix(true, false)
     frame.getWorldPosition(centre)
 
+    // "Buka kapsul" in chapter 1: a short puff of granules out of the open capsule.
+    const spill = Math.max(s.spill, openPulse() * s.deskVis * 0.55)
+    // Chapter 2: granules travel on the category orbits (share of the granules per orbit).
+    const orbits = orbitStore.orbits
+    const onOrbits = orbits.length > 0 && s.orbitsVis > 0.001
+
     for (let i = 0; i < granules.length; i++) {
       const g = granules[i]
-      const wSpill = smoothstep(g.delay, g.delay + 0.6, s.spill)
+      const wSpill = smoothstep(g.delay, g.delay + 0.6, spill)
       const wRing = smoothstep(g.delay * 0.75, g.delay * 0.75 + 0.7, s.ring)
 
       home.copy(g.home).applyMatrix4(frame.matrixWorld)
@@ -155,13 +166,22 @@ export function Granules() {
       )
 
       out.copy(home).lerp(cloud, wSpill).lerp(ringP, wRing)
+      let wOrbit = 0
+      if (onOrbits) {
+        const k = Math.min(orbits.length - 1, Math.floor((i / granules.length) * orbits.length))
+        const o = orbits[k]
+        const hot = interactState.hoverCategory === o.slug
+        orbitPoint(o, g.ringAngle * 3 + t * (hot ? 0.55 : 0.16) * (k % 2 ? -1 : 1), orbitP).add(centre)
+        wOrbit = smoothstep(g.delay * 0.5, g.delay * 0.5 + 0.5, s.orbitsVis)
+        out.lerp(orbitP, wOrbit)
+      }
       fromLens.subVectors(out, camera.position)
       const dist = fromLens.length()
       if (dist < LENS_CLEARANCE && dist > 1e-5) {
         out.copy(camera.position).addScaledVector(fromLens, LENS_CLEARANCE / dist)
       }
       // Pellets swell slightly once they are out in the open.
-      scl.setScalar(g.size * (0.85 + 0.25 * Math.max(wSpill, wRing)))
+      scl.setScalar(g.size * (0.85 + 0.25 * Math.max(wSpill, wRing)) * (1 - wOrbit * 0.35))
       m4.compose(out, q, scl)
       m.setMatrixAt(i, m4)
     }

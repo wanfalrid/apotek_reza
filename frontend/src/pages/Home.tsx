@@ -3,7 +3,9 @@ import { gsap } from 'gsap'
 import { Navbar } from '../components/Navbar'
 import { useScrollDriver } from '../lib/scroll'
 import { motion } from '../lib/store'
+import { HudLayer } from '../components/landing/HudLayer'
 import { Catalog } from '../sections/Catalog'
+import { Consultation } from '../sections/Consultation'
 import { Hero } from '../sections/Hero'
 import { HowToOrder } from '../sections/HowToOrder'
 import { Prescription } from '../sections/Prescription'
@@ -40,6 +42,7 @@ export default function Home() {
       <Suspense fallback={null}>
         <Experience capsuleGltf={CAPSULE_GLTF} />
       </Suspense>
+      <HudLayer />
       <Navbar />
       <main id="konten" className="relative z-10">
         <Hero />
@@ -47,6 +50,7 @@ export default function Home() {
         <Prescription />
         <Services />
         <HowToOrder />
+        <Consultation />
         <Visit />
       </main>
       <Footer />

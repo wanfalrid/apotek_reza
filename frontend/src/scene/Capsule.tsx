@@ -1,7 +1,12 @@
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { registerAnchor } from './anchors'
+import { openPulse } from './pulse'
+import { sceneTime } from './sceneClock'
+import { STATION_PATH } from './stationPath'
+import { readStation } from './stations'
 import { useGLTF } from '@react-three/drei'
-import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D } from 'three'
+import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D, Vector3 } from 'three'
 import { damp, dragState, layout, motion } from '../lib/store'
 import { BODY, BODY_REST_Y, CAP, CAP_REST_Y, createShell } from './capsuleGeometry'
 import { sceneState as s } from './timeline'
@@ -11,6 +16,7 @@ import { sceneState as s } from './timeline'
  * matrixWorld to place their "inside the capsule" positions.
  */
 export const capsuleFrame: { current: Object3D | null } = { current: null }
+const pathPoint = new Vector3()
 
 export const BRAND = {
   /** Logo blue. Used as-is for flat elements (orbit line, pellets). */
@@ -136,13 +142,18 @@ export function Capsule({ useGltf }: CapsuleProps) {
 
   useEffect(() => {
     capsuleFrame.current = frame.current
+    // HUD callouts for "Buka kapsul": the blue shell and the space between the halves.
+    const offShell = registerAnchor('capsule.shell', (out) => (top.current ? top.current.localToWorld(out.set(0.45, 0.55, 0)) : null))
+    const offFill = registerAnchor('capsule.fill', (out) => (frame.current ? frame.current.localToWorld(out.set(0, 0, 0)) : null))
     return () => {
       capsuleFrame.current = null
+      offShell()
+      offFill()
     }
   }, [])
 
-  useFrame(({ clock }, dt) => {
-    const t = clock.elapsedTime
+  useFrame((_, dt) => {
+    const t = sceneTime()
     const delta = Math.min(dt, 1 / 20)
     if (!root.current || !yaw.current || !frame.current || !top.current || !bottom.current) return
 
@@ -159,14 +170,22 @@ export function Capsule({ useGltf }: CapsuleProps) {
 
     const idle = motion.reduced ? 0 : 1
     const bob = Math.sin(t * 0.7) * 0.07 * idle * s.capScale
-    root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY + bob, s.capZ)
-    root.current.scale.setScalar(s.capScale)
+    // On portrait screens the centred copy fills the upper half; the final pose sits low, behind the frosted panel.
+    root.current.position.set(s.capX * (layout.portrait ? 0.25 : 1), s.capY * (layout.portrait ? -3 : 1) + bob, s.capZ)
+    // Chapter 5: ride along the four stations, a little smaller.
+    if (s.stationsVis > 0.001) {
+      STATION_PATH.getPointAt(readStation() / 3, pathPoint).y += 0.45 // hover above the station icon
+      root.current.position.lerp(pathPoint.add(root.current.position), s.stationsVis)
+    }
+    root.current.scale.setScalar(s.capScale * (1 - 0.42 * s.stationsVis))
 
     yaw.current.rotation.y = Math.sin(t * 0.3) * 0.55 * s.wobble * idle + dragState.x
     frame.current.rotation.set(dragState.y + Math.sin(t * 0.45) * 0.05 * idle * s.wobble, 0, s.tilt)
 
-    top.current.position.y = s.open
-    bottom.current.position.y = -s.open
+    // "Buka kapsul" (chapter 1 only): the halves part on top of whatever the timeline sets.
+    const pulse = openPulse() * s.deskVis * 0.95
+    top.current.position.y = s.open + pulse
+    bottom.current.position.y = -s.open - pulse
   })
 
   const halves: [ReactNode, ReactNode] = useGltf
