@@ -200,7 +200,7 @@ const groups = {
     const t0 = Date.now()
     while ((await shown()) < 2 && Date.now() - t0 < 8000) await page.waitForTimeout(200)
     check('example conversation plays when the chapter is on screen', (await shown()) >= 2, `${await shown()} bubbles`)
-    check('labelled as an example, not a testimonial', /Contoh percakapan/.test(await page.locator('#konsultasi').innerText()))
+    check('labelled as an example, not a testimonial', /Contoh percakapan/i.test(await page.locator('#konsultasi').innerText()))
     const before = await page.locator('#konsultasi [data-chat-transcript]').innerText()
     await page.getByRole('button', { name: 'Lihat contoh lain' }).click()
     await page.waitForTimeout(600)

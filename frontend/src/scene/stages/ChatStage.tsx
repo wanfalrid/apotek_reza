@@ -12,6 +12,8 @@ import { sceneState as s } from '../timeline'
 const BUBBLE_W = 2.5
 const ROW = 0.86
 const centre = new Vector3()
+const right = new Vector3()
+const toCam = new Vector3()
 
 /** One message drawn on a canvas: wrapped text on a transparent background. */
 function textTexture(line: ChatLine) {
@@ -80,7 +82,7 @@ export function ChatStage() {
     [materials, texts],
   )
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const g = group.current
     if (!g) return
     const w = s.chatVis
@@ -93,8 +95,17 @@ export function ChatStage() {
     const maxShown = device.lowPower ? 3 : 4
     const firstVisible = Math.max(0, shown - maxShown)
 
+    // Placed in camera space: in front of the capsule, towards the copy, always facing the lens
+    // (the camera is behind the capsule in this chapter, so world left/right are flipped).
     if (capsuleFrame.current) capsuleFrame.current.getWorldPosition(centre)
-    g.position.set(centre.x - (layout.portrait ? 0 : 1.9), centre.y + (layout.portrait ? 1.4 : 0.2), centre.z + 0.6)
+    right.set(1, 0, 0).applyQuaternion(camera.quaternion)
+    toCam.subVectors(camera.position, centre).normalize()
+    g.position
+      .copy(centre)
+      .addScaledVector(right, layout.portrait ? 0 : -1.35)
+      .addScaledVector(toCam, 1.6)
+    g.position.y += layout.portrait ? 1.5 : 0.1
+    g.quaternion.copy(camera.quaternion)
 
     const rows = Math.min(shown, maxShown) + (isTyping ? 1 : 0)
     bubbles.current.forEach((b, i) => {
