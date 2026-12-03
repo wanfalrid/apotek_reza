@@ -25,11 +25,11 @@ try {
   for (const path of ['/masuk', '/daftar']) {
     const ctx = await context()
     const page = await ctx.newPage()
-    const t0 = Date.now()
-    await page.goto(`${BASE}${path}`)
+    await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' })
     await page.getByLabel('Email').focus()
-    const focusMs = Date.now() - t0
-    check(`${path}: the email field is usable right away`, (await page.evaluate(() => document.activeElement?.getAttribute('type'))) === 'email', `${focusMs} ms incl. load`)
+    // From DOM ready to a focused email field, measured in the page (network time excluded).
+    const focusMs = await page.evaluate(() => Math.round(performance.now() - performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd))
+    check(`${path}: the email field is usable within 1 s`, (await page.evaluate(() => document.activeElement?.getAttribute('type'))) === 'email' && focusMs < 1000, `${focusMs} ms after DOM ready`)
     check(`${path}: 3D capsule in the panel`, await canvas(page).waitFor({ timeout: 10000 }).then(() => true, () => false))
     const benefits = await page.locator('[data-benefits] li').allInnerTexts()
     check(`${path}: three account benefits`, ['Riwayat pesanan', 'Unggah resep', 'Tanya apoteker'].every((b) => benefits.some((t) => t.includes(b))), benefits.join(' · '))
@@ -87,6 +87,49 @@ try {
   const b = shown ? await cp.locator('[data-auth-capsule]').screenshot() : null
   check('reduced motion: the capsule stands still', shown && Buffer.compare(a, b) === 0)
   await calm.close()
+  // Short laptop screens: the page does not scroll and the last benefit line is on screen.
+  for (const vp of [{ width: 1366, height: 657 }, { width: 1280, height: 600 }, { width: 1024, height: 640 }]) {
+    const ctx = await context(vp)
+    const p = await ctx.newPage()
+    await p.goto(`${BASE}/masuk`)
+    await p.getByLabel('Email').waitFor()
+    await p.waitForTimeout(2500)
+    const fit = await p.evaluate(() => ({
+      scroll: document.documentElement.scrollHeight - innerHeight,
+      last: Math.round([...document.querySelectorAll('[data-benefits] li')].at(-1)?.getBoundingClientRect().bottom ?? 0) - innerHeight,
+    }))
+    check(`${vp.width}×${vp.height}: no page scroll, benefits on screen`, fit.scroll <= 0 && fit.last <= 0, JSON.stringify(fit))
+    await ctx.close()
+  }
+
+  // Tall or very wide panels: nothing is cut off at an invisible edge inside the panel.
+  for (const vp of [{ width: 1280, height: 1024 }, { width: 2560, height: 1600 }]) {
+    const ctx = await context(vp, { reducedMotion: 'reduce' })
+    const p = await ctx.newPage()
+    await p.goto(`${BASE}/masuk`)
+    const shown = await canvas(p).waitFor({ timeout: 10000 }).then(() => true, () => false)
+    await p.waitForTimeout(2500)
+    const png = shown ? (await p.locator('[data-auth-capsule]').screenshot()).toString('base64') : ''
+    const bright = shown ? await p.evaluate(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const g = c.getContext('2d')
+      g.drawImage(img, 0, 0)
+      let n = 0
+      for (const x of [0, 1, img.width - 2, img.width - 1]) {
+        const d = g.getImageData(x, 0, 1, img.height).data
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 450) n++
+      }
+      return n
+    }, png) : -1
+    check(`${vp.width}×${vp.height}: nothing cut off at the canvas edge`, bright === 0, `${bright} bright edge pixels`)
+    await ctx.close()
+  }
+  check('no page errors', errors.length === 0, errors.join(' | '))
 } catch (e) {
   results.push(`FAIL  ${e.message.split('\n')[0]}`)
 }

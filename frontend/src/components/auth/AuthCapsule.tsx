@@ -79,6 +79,17 @@ function Scene({ reduced, live }: { reduced: boolean; live: () => boolean }) {
   )
 }
 
+/** Moves the camera back on tall panels so the granule orbit (≈ 2.35 units wide) is never cut off. */
+function FitCamera() {
+  const { camera, size, invalidate } = useThree()
+  useEffect(() => {
+    camera.position.z = 7.4 * Math.max(1, 1.3 / (size.width / size.height))
+    camera.updateProjectionMatrix()
+    invalidate()
+  }, [camera, size, invalidate])
+  return null
+}
+
 /** Restarts the idle animation when the panel comes back on screen or the tab is shown again. */
 function Wake({ live }: { live: () => boolean }) {
   const invalidate = useThree((s) => s.invalidate)
@@ -130,6 +141,7 @@ export default function AuthCapsule() {
           <Lightformer form="rect" intensity={1.4} color="#eef2ff" position={[6, 0, 1]} rotation-y={-Math.PI / 2} scale={[3, 8, 1]} />
           <Lightformer form="ring" intensity={1.6} position={[1.5, 2, 8]} scale={2.2} />
         </Environment>
+        <FitCamera />
         <Scene reduced={reduced} live={live} />
         <Wake live={live} />
       </Canvas>

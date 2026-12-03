@@ -13,9 +13,13 @@ const BENEFITS = [
   { icon: IconChat, text: 'Tanya apoteker' },
 ]
 
-/** True while the viewport is at least `lg` (the panel is visible). */
+/**
+ * True while the panel is visible (`lg`) and tall enough for the capsule; on shorter screens the
+ * capsule area is left out so the page does not scroll.
+ */
+const ROOMY = '(min-width: 1024px) and (min-height: 761px)'
 function useWide() {
-  const query = '(min-width: 1024px)'
+  const query = ROOMY
   const [wide, setWide] = useState(() => window.matchMedia(query).matches)
   useEffect(() => {
     const mq = window.matchMedia(query)
@@ -58,7 +62,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
           <LogoMark className="size-11" />
           <span className="font-display text-xl font-semibold tracking-[-0.02em]">Apotek Reza</span>
         </Link>
-        <div className="relative my-6 min-h-[16rem] flex-1">
+        <div className="relative my-6 min-h-0 flex-1 [@media(max-height:760px)]:hidden">
           {show3d && (
             <ViewerBoundary fallback={<CapsuleOutline />}>
               <Suspense fallback={null}>
