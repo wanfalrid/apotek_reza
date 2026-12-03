@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 const dir = new URL('../dist/assets/', import.meta.url)
 // Entry, landing and shop chunks; ProductDetail may only reach the 3D viewer through a dynamic import.
-const eager = readdirSync(dir).filter((f) => /^(index|Home|Products|ProductDetail|Cart)-.*\.js$/.test(f))
+const eager = readdirSync(dir).filter((f) => /^(index|Home|Products|ProductDetail|Cart|Login|Register|ForgotPassword|ResetPassword)-.*\.js$/.test(f))
 // Follows static imports between chunks, so a shared chunk that pulls in three.js is caught too.
 const staticImports = (f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/(?:from\s*|import\s*)"\.\/([^"]+\.js)"/g)].map((m) => m[1])
 const reachesWebgl = (f, seen = new Set()) => {
