@@ -4,7 +4,8 @@ import { AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMate
 import { layout } from '../../lib/store'
 import { registerAnchor } from '../anchors'
 import { keepAlive } from '../frameloop'
-import { RX_CHECKS, RX_STAMP_AT, rxScanProgress } from '../rxScan'
+import { sceneTime } from '../sceneClock'
+import { RX_CHECKS, RX_STAMP_AT, rxScanProgress, rxScanRunning } from '../rxScan'
 import { drawPrescription, drawStamp } from '../textures/prescriptionTexture'
 import { sceneState as s } from '../timeline'
 
@@ -74,20 +75,20 @@ export function RxSheetStage() {
     }
   }, [geo, paper, beamMat, stampMat])
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const g = group.current
     if (!g) return
     const w = s.rxVis
     g.visible = w > 0.01
     if (!g.visible) return
     const p = rxScanProgress()
-    if (p > 0 && p < 1) keepAlive(500)
+    if (rxScanRunning()) keepAlive(500)
 
     paper.opacity = w
     // The sheet floats up into place as the chapter arrives.
     // Always RX_DISTANCE ahead of the camera after the dive (the camera sits further back on portrait).
     const z = -4.5 * layout.distanceScale - RX_DISTANCE
-    g.position.set(layout.portrait ? 0 : 1.9, (layout.portrait ? 0.55 : 0) + (1 - w) * -1.5 + Math.sin(clock.elapsedTime * 0.6) * 0.03, z)
+    g.position.set(layout.portrait ? 0 : 1.9, (layout.portrait ? 0.55 : 0) + (1 - w) * -1.5 + Math.sin(sceneTime() * 0.6) * 0.03, z)
     g.rotation.set(-0.08, -0.22, 0.04)
 
     if (beam.current) {

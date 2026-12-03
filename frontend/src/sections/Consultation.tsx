@@ -47,7 +47,7 @@ function useOpenStatusText() {
 const POINTS = [
   { title: 'Penggunaan, dosis, efek samping, interaksi', body: 'Pilih topik, lalu ceritakan pertanyaan Anda. Obat yang sedang diminum dan alergi membantu apoteker menjawab tepat.' },
   { title: 'Boleh melampirkan foto', body: 'Foto kemasan obat atau resep membantu apoteker memahami pertanyaan Anda.' },
-  { title: 'Dijawab apoteker Apotek Reza', body: 'Percakapan hanya bisa dibaca Anda dan apoteker yang menjawab, dan tersimpan di akun Anda.' },
+  { title: 'Dijawab apoteker Apotek Reza', body: 'Percakapan tersimpan di akun Anda. Yang bisa membacanya hanya Anda, apoteker, dan pengelola apotek.' },
 ]
 
 export function Consultation() {
@@ -55,10 +55,13 @@ export function Consultation() {
   const shown = useChatMirror(section)
   const status = useOpenStatusText()
   const [topic, setTopic] = useState<ChatTopic>(interactState.chatTopic)
+  // The example plays by itself; screen readers hear it only after "Lihat contoh lain".
+  const [announce, setAnnounce] = useState(false)
   const pick = (t: ChatTopic) => {
     interactState.chatTopic = t
     restartChat()
     setTopic(t)
+    setAnnounce(true)
     keepAlive(8000)
   }
   const next = () => pick(CHAT_TOPICS[(CHAT_TOPICS.findIndex((t) => t.value === topic) + 1) % CHAT_TOPICS.length].value)
@@ -94,7 +97,7 @@ export function Consultation() {
             </div>
             {/* Wide screens show these lines as 3D bubbles beside the copy (the list stays for screen
                 readers); on portrait screens the scene sits behind the copy, so the list is shown here. */}
-            <ol data-chat-transcript aria-live="polite" className="landscape:sr-only mt-3 flex flex-col gap-2">
+            <ol data-chat-transcript aria-live={announce ? 'polite' : 'off'} className="landscape:sr-only mt-3 flex flex-col gap-2">
               {CHAT_EXAMPLES[topic].slice(0, Math.max(shown, 1)).map((l, i) => (
                 <li
                   key={i}

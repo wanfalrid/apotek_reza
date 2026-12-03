@@ -1,17 +1,14 @@
+import { MAP_RING, MAP_Y } from '../mapConstants'
+import { makeRouteGeometry, setRoute } from '../route'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferGeometry, ConeGeometry, Float32BufferAttribute, Group, Line, LineDashedMaterial, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three'
+import { ConeGeometry, Group, Line, LineDashedMaterial, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry } from 'three'
 import { interactState } from '../../lib/store'
 import { BRAND } from '../Capsule'
 import { registerAnchor } from '../anchors'
 import { makeMapTexture } from '../textures/mapTexture'
 import { sceneState as s } from '../timeline'
 
-/** Height of the map plane, and the radius (world units) of the delivery ring drawn on it. */
-export const MAP_Y = -1.6
-export const MAP_RING = 3.3
-/** The home pin cannot leave the visible map. */
-export const PIN_LIMIT = 5.2
 
 function Pin({ color }: { color: string }) {
   const parts = useMemo(() => {
@@ -39,8 +36,7 @@ export function MapStage() {
   const { mapMat, ringMat, route } = useMemo(() => {
     const mapMat = new MeshBasicMaterial({ map: makeMapTexture(), transparent: true, depthWrite: false })
     const ringMat = new MeshBasicMaterial({ color: BRAND.blue, transparent: true, depthWrite: false })
-    const geo = new BufferGeometry()
-    geo.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0], 3))
+    const geo = makeRouteGeometry()
     const route = new Line(geo, new LineDashedMaterial({ color: BRAND.blue, dashSize: 0.14, gapSize: 0.1, transparent: true }))
     return { mapMat, ringMat, route }
   }, [])
@@ -71,11 +67,13 @@ export function MapStage() {
     ;(route.material as LineDashedMaterial).opacity = 0.8 * w
     const p = interactState.homePin
     home.current?.position.set(p.x, 0, p.z)
-    const pos = route.geometry.attributes.position as Float32BufferAttribute
-    pos.setXYZ(1, p.x, 0.02, p.z)
-    pos.setXYZ(0, 0, 0.02, 0)
-    pos.needsUpdate = true
-    route.computeLineDistances()
+    // Only when the pin moved since the route was last drawn.
+    const drawn = route.userData as { x?: number; z?: number }
+    if (p.x !== drawn.x || p.z !== drawn.z) {
+      setRoute(route.geometry, p.x, p.z)
+      drawn.x = p.x
+      drawn.z = p.z
+    }
   })
 
   return (

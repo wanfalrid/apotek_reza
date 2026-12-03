@@ -52,7 +52,10 @@ function useScanSteps() {
 export function Prescription() {
   const { waLink } = useSiteInfo()
   const { done, ref } = useScanSteps()
+  // The scan also runs by itself when scrolled to; screen readers hear it only after "Pindai resep".
+  const [announce, setAnnounce] = useState(false)
   const scan = () => {
+    setAnnounce(true)
     interactState.scanAt = performance.now()
     keepAlive(SCAN_MS + 600)
   }
@@ -115,7 +118,7 @@ export function Prescription() {
                 </li>
               ))}
             </ul>
-            <p aria-live="polite" className="mt-3 text-[0.88rem] font-semibold text-accent-700">
+            <p data-scan-status aria-live={announce ? 'polite' : 'off'} className="mt-3 text-[0.88rem] font-semibold text-accent-700">
               {done > RX_CHECKS.length ? 'Disetujui apoteker. Pesanan bisa dibayar.' : done > 0 ? `Memeriksa: ${RX_CHECKS[done - 1].label}` : ''}
             </p>
           </div>

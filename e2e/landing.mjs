@@ -367,6 +367,162 @@ const groups = {
     await p3.waitForTimeout(400)
     check('keyboard: Enter on "Lihat contoh lain" switches topic', (await p3.locator('#konsultasi').getByText(/Contoh percakapan ·/).innerText()) !== label0)
   },
+  async perbaikan() {
+    // Counts WebGL draws, so a page that has gone idle can be told from one that keeps rendering.
+    const countDraws = () => {
+      window.__draws = 0
+      const orig = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (...a) {
+        const ctx = orig.apply(this, a)
+        if (ctx && !ctx.__counted && /webgl/.test(a[0])) {
+          ctx.__counted = true
+          for (const fn of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+            const f = ctx[fn]
+            if (f) ctx[fn] = function (...b) { window.__draws++; return f.apply(this, b) }
+          }
+        }
+        return ctx
+      }
+    }
+    const SECTIONS = ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'konsultasi', 'kunjungi']
+    // Scroll to a fractional chapter (lib/scroll maps linearly between section centres).
+    async function scrollToChapter(page, c) {
+      for (let i = 0; i < 80; i++) {
+        const d = await page.evaluate(([ids, c]) => {
+          const centre = (id) => { const e = document.getElementById(id); return e.offsetTop + e.offsetHeight / 2 - innerHeight / 2 }
+          const k = Math.floor(c), f = c - k
+          const y = centre(ids[k]) + (k + 1 < ids.length ? (centre(ids[k + 1]) - centre(ids[k])) * f : 0)
+          return y - scrollY
+        }, [SECTIONS, c])
+        if (Math.abs(d) < 8) break
+        await page.mouse.wheel(0, Math.max(-900, Math.min(900, d)))
+        await page.waitForTimeout(90)
+      }
+    }
+    const idleAt = async (page, c) => {
+      await scrollToChapter(page, c)
+      await page.waitForTimeout(4500)
+      const d0 = await page.evaluate(() => window.__draws)
+      await page.waitForTimeout(2000)
+      return (await page.evaluate(() => window.__draws)) - d0
+    }
+
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+    await ctx.addInitScript(countDraws)
+    const page = await ctx.newPage()
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.goto(`${BASE}/`)
+    await page.locator('canvas').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(2500)
+
+    // Capsule arrow keys wake the sleeping canvas.
+    await page.waitForTimeout(3500)
+    const k0 = await page.evaluate(() => window.__draws)
+    await page.getByRole('button', { name: /Seret untuk memutar/ }).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(600)
+    check('capsule arrow keys render even after the canvas slept', (await page.evaluate(() => window.__draws)) > k0)
+
+    for (const c of [2.25, 4.4, 1]) {
+      const n = await idleAt(page, c)
+      check(`canvas sleeps when resting at chapter ${c}`, n === 0, `${n} draws in 2 s`)
+    }
+    // The HUD does not touch the DOM while nothing moves.
+    const writes = await page.evaluate(async () => {
+      let n = 0
+      const mo = new MutationObserver((r) => (n += r.length))
+      mo.observe(document.getElementById('hud-layer'), { attributes: true, subtree: true })
+      await new Promise((r) => setTimeout(r, 2000))
+      mo.disconnect()
+      return n
+    })
+    check('HUD labels do not write to the DOM while idle', writes === 0, `${writes} writes in 2 s`)
+
+    // Arrow keys move the pin the way the arrow points on screen.
+    await scrollToSection(page, 'layanan')
+    const pinAt = () => page.locator('[data-hud="map.home"]').evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top } })
+    const slider = page.getByRole('slider')
+    await slider.focus()
+    const a = await pinAt()
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(500)
+    const b = await pinAt()
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
+    await page.waitForTimeout(500)
+    const c2 = await pinAt()
+    check('ArrowRight moves the pin right, ArrowUp moves it up', b.x > a.x + 10 && c2.y < b.y - 10, `→ dx=${Math.round(b.x - a.x)} ↑ dy=${Math.round(c2.y - b.y)}`)
+
+    check('false privacy claim removed', !/hanya bisa dibaca Anda dan apoteker/.test(await page.locator('#konsultasi').innerText()))
+    // Auto-playing example chat and scroll-driven scan are not announced until the visitor acts.
+    await scrollToSection(page, 'konsultasi')
+    const live0 = await page.locator('#konsultasi [data-chat-transcript]').getAttribute('aria-live')
+    await page.getByRole('button', { name: 'Lihat contoh lain' }).click()
+    const live1 = await page.locator('#konsultasi [data-chat-transcript]').getAttribute('aria-live')
+    check('example chat is announced only after "Lihat contoh lain"', live0 === 'off' && live1 === 'polite', `${live0} → ${live1}`)
+    await ctx.close()
+
+    // Scrolling to the middle of the prescription chapter completes the check by itself.
+    const sc = await open()
+    await scrollToSection(sc, 'resep')
+    await sc.waitForTimeout(4500)
+    check('scrolling to the prescription runs the check to "Disetujui apoteker"', /Disetujui apoteker/.test(await sc.locator('#resep').innerText()))
+    const st = () => sc.evaluate(() => document.querySelector('#resep [data-scan-status]')?.getAttribute('aria-live') ?? null)
+    const s0 = await st()
+    await sc.getByRole('button', { name: 'Pindai resep' }).click()
+    check('prescription scan is announced only after "Pindai resep"', s0 === 'off' && (await st()) === 'polite', `${s0} → ${await st()}`)
+    await sc.context().close()
+
+    // API down: the map callouts still mount.
+    const down = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+    await down.route('**/api/**', (r) => r.abort())
+    const dp = await down.newPage()
+    await dp.goto(`${BASE}/`)
+    await dp.locator('canvas').waitFor({ timeout: 30000 })
+    await dp.waitForTimeout(2500)
+    await scrollToSection(dp, 'layanan')
+    check('API down: map callouts are mounted', (await dp.locator('[data-hud="map.store"]').count()) === 1)
+    await down.close()
+
+    // Reduced motion: no camera flight, the scene holds the nearest chapter's pose.
+    const rm = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials, reducedMotion: 'reduce' })
+    const rp = await rm.newPage()
+    await rp.goto(`${BASE}/?scene-stats`)
+    await rp.locator('canvas').waitFor({ timeout: 30000 })
+    await rp.waitForTimeout(2500)
+    await scrollToChapter(rp, 1.45)
+    await rp.mouse.move(600, 400)
+    await rp.waitForTimeout(800)
+    const pose = await rp.evaluate(() => window.__scene?.pose)
+    check('reduced motion: camera holds a chapter pose between chapters', Number.isInteger(pose), `pose=${pose}`)
+    await rm.close()
+
+    // Phone: a vertical swipe over the map scrolls the page and leaves the pin where it was.
+    const ph = await browser.newContext({ viewport: { width: 390, height: 844 }, httpCredentials: credentials, hasTouch: true, isMobile: true })
+    const pp = await ph.newPage()
+    await pp.goto(`${BASE}/`)
+    await pp.locator('canvas').waitFor({ timeout: 30000 })
+    await pp.waitForTimeout(2500)
+    await scrollToSection(pp, 'layanan')
+    const spot = await pp.evaluate(() => {
+      for (let y = innerHeight - 40; y > 80; y -= 20) for (const x of [24, innerWidth - 24]) {
+        const e = document.elementFromPoint(x, y)
+        if (e?.classList.contains('cursor-crosshair')) return { x, y }
+      }
+      return null
+    })
+    const v0 = await pp.getByRole('slider').getAttribute('aria-valuetext')
+    if (spot) {
+      const cdp = await ph.newCDPSession(pp)
+      const t = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: spot.x, y }] })
+      await t('touchStart', spot.y)
+      for (let i = 1; i <= 6; i++) { await t('touchMove', spot.y - i * 25); await pp.waitForTimeout(16) }
+      await t('touchEnd')
+      await pp.waitForTimeout(800)
+    }
+    const v1 = await pp.getByRole('slider').getAttribute('aria-valuetext')
+    check('phone: swiping over the map does not move the pin', !!spot && v0 === v1, spot ? `${v0} → ${v1}` : 'no map spot found')
+    await ph.close()
+  },
 }
 
 try {

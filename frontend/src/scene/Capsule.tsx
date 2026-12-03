@@ -2,7 +2,9 @@ import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { registerAnchor } from './anchors'
 import { openPulse } from './pulse'
-import { STATION_PATH, readStation } from './stations'
+import { sceneTime } from './sceneClock'
+import { STATION_PATH } from './stationPath'
+import { readStation } from './stations'
 import { useGLTF } from '@react-three/drei'
 import { Color, FrontSide, Group, Mesh, MeshPhysicalMaterial, Object3D, Vector3 } from 'three'
 import { damp, dragState, layout, motion } from '../lib/store'
@@ -150,8 +152,8 @@ export function Capsule({ useGltf }: CapsuleProps) {
     }
   }, [])
 
-  useFrame(({ clock }, dt) => {
-    const t = clock.elapsedTime
+  useFrame((_, dt) => {
+    const t = sceneTime()
     const delta = Math.min(dt, 1 / 20)
     if (!root.current || !yaw.current || !frame.current || !top.current || !bottom.current) return
 

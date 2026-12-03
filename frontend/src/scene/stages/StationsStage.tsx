@@ -7,7 +7,8 @@ import {
 import { BRAND } from '../Capsule'
 import { registerAnchor } from '../anchors'
 import { keepAlive } from '../frameloop'
-import { STATION_PATH, STATION_T, readStation, stationPosition } from '../stations'
+import { STATION_PATH } from '../stationPath'
+import { STATION_T, readStation, stationPosition } from '../stations'
 import { sceneState as s } from '../timeline'
 
 /** The station icon stands this far below the capsule's path point. */

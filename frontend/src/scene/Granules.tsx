@@ -1,3 +1,4 @@
+import { sceneTime } from './sceneClock'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { openPulse } from './pulse'
@@ -132,11 +133,11 @@ export function Granules() {
     }
   }, [granules, geometry, material, orbitMaterial])
 
-  useFrame(({ clock, camera }) => {
+  useFrame(({ camera }) => {
     const m = mesh.current
     const frame = capsuleFrame.current
     if (!m || !frame) return
-    const t = motion.reduced ? 0 : clock.elapsedTime
+    const t = motion.reduced ? 0 : sceneTime()
     frame.updateWorldMatrix(true, false)
     frame.getWorldPosition(centre)
 

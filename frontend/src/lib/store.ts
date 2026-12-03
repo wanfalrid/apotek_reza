@@ -38,7 +38,7 @@ export const interactState = {
   /** Chapter 2: slug of the category card under the pointer or focused. */
   hoverCategory: null as string | null,
   /** Chapter 3: "Pindai resep" pressed. */
-  scanAt: 0,
+  scanAt: null as number | null,
   /** Chapter 4: the home pin on the schematic map, in map units around the pharmacy. */
   homePin: { x: 2.4, z: 1.6 },
   /** Chapter 5: step chosen with the step chips (null = follow the scroll). */

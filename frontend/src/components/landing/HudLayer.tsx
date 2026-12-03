@@ -1,10 +1,23 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { readAnchor } from '../../scene/anchors'
+import { onAnchorsProjected, readAnchor } from '../../scene/anchors'
+
+/* The layer element, shared with the labels through a tiny store so they render once it exists
+   (it mounts in the same commit as the sections, so a lookup during render would miss it). */
+let host: HTMLElement | null = null
+const subscribers = new Set<() => void>()
+const setHost = (el: HTMLElement | null) => {
+  host = el
+  subscribers.forEach((fn) => fn())
+}
+const subscribe = (fn: () => void) => {
+  subscribers.add(fn)
+  return () => subscribers.delete(fn)
+}
 
 /** Fixed layer above the canvas and below the page text, for labels that follow 3D points. */
 export function HudLayer() {
-  return <div id="hud-layer" className="pointer-events-none fixed inset-0 z-[5] overflow-hidden" aria-hidden="true" />
+  return <div ref={setHost} id="hud-layer" className="pointer-events-none fixed inset-0 z-[5] overflow-hidden" aria-hidden="true" />
 }
 
 const TONE = { ink: 'bg-ink', primary: 'bg-primary', accent: 'bg-accent' } as const
@@ -12,7 +25,7 @@ const TONE = { ink: 'bg-ink', primary: 'bg-primary', accent: 'bg-accent' } as co
 /**
  * A callout pinned to a 3D anchor: dot on the object, short leader line, text tag.
  * Decorative copy only (aria-hidden): the same facts are in the chapter's DOM text.
- * Position is written straight to the element every animation frame, without React renders.
+ * Updated after each rendered 3D frame (no loop of its own), and only what changed is written.
  */
 export function HudLabel({
   anchor,
@@ -28,28 +41,30 @@ export function HudLabel({
   children: ReactNode
 }) {
   const el = useRef<HTMLDivElement>(null)
-  const host = typeof document !== 'undefined' ? document.getElementById('hud-layer') : null
+  const layer = useSyncExternalStore(subscribe, () => host, () => null)
 
   useEffect(() => {
-    let raf = 0
-    const tick = () => {
+    let last = { visible: '', transform: '' }
+    const update = () => {
       const node = el.current
+      if (!node) return
       const p = readAnchor(anchor)
-      if (node) {
-        const visible = show && !!p?.visible
-        node.style.opacity = visible ? '1' : '0'
-        if (p) node.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`
-        node.dataset.visible = visible ? 'true' : 'false'
+      const visible = show && !!p?.visible ? 'true' : 'false'
+      const transform = p ? `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)` : last.transform
+      if (visible !== last.visible) {
+        node.style.opacity = visible === 'true' ? '1' : '0'
+        node.dataset.visible = visible
       }
-      raf = requestAnimationFrame(tick)
+      if (transform !== last.transform) node.style.transform = transform
+      last = { visible, transform }
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [anchor, show])
+    update()
+    return onAnchorsProjected(update)
+  }, [anchor, show, layer])
 
-  if (!host) return null
+  if (!layer) return null
   return createPortal(
-    <div ref={el} data-hud={anchor} className="absolute top-0 left-0 opacity-0 transition-opacity duration-300 will-change-transform">
+    <div ref={el} data-hud={anchor} data-visible="false" className="absolute top-0 left-0 opacity-0 transition-opacity duration-300 will-change-transform">
       <span className={`absolute -top-1 -left-1 size-2 rounded-full ring-2 ring-white ${TONE[tone]}`} />
       <span className={`absolute top-0 h-px w-10 bg-ink/40 ${side === 'right' ? 'left-1' : 'right-1'}`} />
       <span
@@ -60,6 +75,6 @@ export function HudLabel({
         {children}
       </span>
     </div>,
-    host,
+    layer,
   )
 }

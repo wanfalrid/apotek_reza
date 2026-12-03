@@ -3,10 +3,11 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import { CanvasTexture, Group, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
 import { CHAT_EXAMPLES, type ChatLine } from '../../lib/landing/chatExamples'
-import { device, interactState, layout } from '../../lib/store'
+import { device, interactState, layout, motion } from '../../lib/store'
 import { BRAND, capsuleFrame } from '../Capsule'
 import { chatState } from '../chat'
 import { keepAlive } from '../frameloop'
+import { sceneTime } from '../sceneClock'
 import { sceneState as s } from '../timeline'
 
 const BUBBLE_W = 2.5
@@ -82,7 +83,7 @@ export function ChatStage() {
     [materials, texts],
   )
 
-  useFrame(({ clock, camera }) => {
+  useFrame(({ camera }) => {
     const g = group.current
     if (!g) return
     const w = s.chatVis
@@ -91,7 +92,7 @@ export function ChatStage() {
     if (!g.visible) return
     if (interactState.chatTopic !== topic) setTopic(interactState.chatTopic)
     const { shown, typing: isTyping, done } = chatState()
-    if (!done) keepAlive(400)
+    if (w >= 0.3 && !done) keepAlive(400)
     const items = texts[topic]
     const maxShown = device.lowPower ? 3 : 4
     const firstVisible = Math.max(0, shown - maxShown)
@@ -118,9 +119,9 @@ export function ChatStage() {
       if (!on) return
       // Newest at the bottom, the stack centred on the group.
       const targetY = ((rows - 1) / 2 - (i - firstVisible)) * ROW
-      b.position.y += (targetY - b.position.y) * 0.18
+      b.position.y = motion.reduced ? targetY : b.position.y + (targetY - b.position.y) * 0.18
       b.position.x = items[i].line.from === 'apoteker' ? 0.4 : -0.4
-      b.position.z = Math.sin(clock.elapsedTime * 0.8 + i) * 0.04
+      b.position.z = Math.sin(sceneTime() * 0.8 + i) * 0.04
       const m = b.children[1] as unknown as { material: MeshBasicMaterial }
       if (m?.material) m.material.opacity = w
     })
@@ -129,7 +130,7 @@ export function ChatStage() {
     if (typing.current) {
       typing.current.visible = isTyping
       typing.current.position.set(0.4, ((rows - 1) / 2 - (rows - 1)) * ROW, 0)
-      dots.current?.children.forEach((d, i) => (d.position.y = Math.max(0, Math.sin(clock.elapsedTime * 7 - i * 0.7)) * 0.05))
+      dots.current?.children.forEach((d, i) => (d.position.y = Math.max(0, Math.sin(sceneTime() * 7 - i * 0.7)) * 0.05))
     }
   })
 

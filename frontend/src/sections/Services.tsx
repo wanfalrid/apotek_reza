@@ -7,7 +7,7 @@ import { pinDistanceKm, shippingEstimate } from '../lib/landing/delivery'
 import { formatRupiah } from '../lib/format'
 import { useStore } from '../lib/shop'
 import { interactState } from '../lib/store'
-import { MAP_RING } from '../scene/stages/MapStage'
+import { MAP_RING } from '../scene/mapConstants'
 import { messages, useSiteInfo } from '../lib/siteInfo'
 
 /** Distance and fee for the schematic home pin, with the store's real settings (fallback: 10 km, Rp5.000 + Rp1.500/km). */
