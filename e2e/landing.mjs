@@ -82,6 +82,31 @@ const groups = {
     await m.screenshot({ path: `${out}/pembuka-mobile.png` })
     check('hero fits a 390px phone', (await m.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0)
   },
+  async katalog() {
+    const page = await open()
+    const api = await page.evaluate(async () => (await (await fetch('/api/categories')).json()).data)
+    await scrollToSection(page, 'katalog')
+    const cards = page.locator('#katalog li')
+    check('one card per active category from the API', (await cards.count()) === api.length, `${await cards.count()} cards / ${api.length} categories`)
+
+    const vit = api.find((c) => c.slug === 'vitamin-suplemen')
+    await page.locator('#katalog li', { hasText: vit.name }).hover()
+    await waitHud(page, `orbit.${vit.slug}`, true, 1500)
+    const label = await page.locator(`[data-hud="orbit.${vit.slug}"]`).innerText()
+    check('hovering a card lights its orbit with the real product count', label.includes(vit.name) && label.includes(`${vit.products_count} produk`), label)
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${out}/katalog-orbit.png` })
+
+    const rx = api.find((c) => c.icon === 'prescription')
+    await page.locator('#katalog li', { hasText: rx.name }).getByRole('link').focus()
+    await waitHud(page, `orbit.${rx.slug}`, true, 1500)
+    const rxLabel = await page.locator(`[data-hud="orbit.${rx.slug}"]`).innerText()
+    check('prescription orbit says "Hanya dengan resep dokter" and shows no count', rxLabel.includes('Hanya dengan resep dokter') && !/\d/.test(rxLabel), rxLabel)
+
+    await page.locator('#katalog li', { hasText: vit.name }).getByRole('link').click()
+    await page.waitForURL(`**/produk?kategori=${vit.slug}`)
+    check('card link opens the category in the shop', true)
+  },
 }
 
 try {
