@@ -22,6 +22,14 @@ interface PaymentGateway
     /** Is this notification really from the gateway? */
     public function verifyNotification(array $payload): bool;
 
+    /**
+     * Ask the gateway for the current state of a transaction (fallback when a notification is late or lost).
+     * Null when the gateway has no transaction yet (the buyer has not picked a method) or cannot be reached.
+     *
+     * @return array<string, mixed>|null the same fields as an HTTP notification
+     */
+    public function fetchStatus(Payment $payment): ?array;
+
     /** Best effort: close a transaction the customer abandoned. */
     public function cancel(Payment $payment): void;
 

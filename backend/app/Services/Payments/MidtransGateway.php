@@ -88,6 +88,26 @@ class MidtransGateway implements PaymentGateway
         return false;
     }
 
+    /** GET /v2/{order_id}/status, authenticated with the Server Key over TLS. */
+    public function fetchStatus(Payment $payment): ?array
+    {
+        try {
+            $response = Http::withBasicAuth($this->serverKey, '')->acceptJson()->timeout(10)
+                ->get($this->apiBase().'/v2/'.urlencode($payment->reference).'/status');
+        } catch (\Throwable $e) {
+            Log::info('Midtrans status check failed', ['reference' => $payment->reference, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+        $data = $response->json();
+        // status_code 404 in the body: no payment method chosen yet, nothing to sync.
+        if (! $response->successful() || ! is_array($data) || ($data['status_code'] ?? null) === '404' || empty($data['transaction_status'])) {
+            return null;
+        }
+
+        return $data;
+    }
+
     public function cancel(Payment $payment): void
     {
         try {

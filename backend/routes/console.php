@@ -31,6 +31,20 @@ Artisan::command('orders:expire-unpaid', function (OrderWorkflow $workflow) {
     $this->info("{$count} pesanan dibatalkan.");
 })->purpose('Cancel orders that were not paid in time and release their stock');
 
+/*
+| Safety net for lost Midtrans notifications: re-check open online payments against the Status API.
+*/
+Artisan::command('payments:sync', function (\App\Services\PaymentService $payments) {
+    $open = \App\Models\Payment::query()
+        ->where('method', 'midtrans')->where('status', 'pending')->whereNotNull('snap_token')
+        ->where('created_at', '>=', now()->subDays(3))
+        ->get();
+    $open->each(fn ($p) => $payments->syncWithGateway($p, throttleSeconds: 0));
+    $this->info($open->count().' pembayaran diperiksa.');
+})->purpose('Re-check pending Midtrans payments with the Status API');
+
+Schedule::command('payments:sync')->everyFiveMinutes()->withoutOverlapping();
+
 Schedule::command('orders:expire-unpaid')->everyFifteenMinutes()->withoutOverlapping();
 
 // Courier GPS history older than 30 days (CourierLocation::RETENTION_DAYS).

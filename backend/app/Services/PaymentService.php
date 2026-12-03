@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Payments\PaymentGateway;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -125,6 +126,34 @@ class PaymentService
         $order->update(['payment_method' => PaymentMethod::Midtrans, 'payment_status' => PaymentStatus::Pending]);
 
         return $payment;
+    }
+
+    /**
+     * Pull the transaction state from the gateway, for when a notification is late or never arrives.
+     * Throttled per payment so page views do not hammer the gateway.
+     */
+    public function syncWithGateway(Payment $payment, int $throttleSeconds = 20): void
+    {
+        if ($payment->method !== PaymentMethod::Midtrans || $payment->status !== PaymentStatus::Pending || ! $payment->snap_token) {
+            return;
+        }
+        if ($throttleSeconds > 0 && ! Cache::add("payment-sync:{$payment->id}", true, $throttleSeconds)) {
+            return;
+        }
+
+        $data = $this->gateway->fetchStatus($payment);
+        if ($data === null) {
+            return;
+        }
+
+        $this->applyGatewayStatus(
+            $payment,
+            (string) $data['transaction_status'],
+            $data['fraud_status'] ?? null,
+            (int) round((float) ($data['gross_amount'] ?? 0)),
+            $data['payment_type'] ?? null,
+            $data,
+        );
     }
 
     /** A verified Midtrans HTTP notification. Returns false when the reference is unknown. */

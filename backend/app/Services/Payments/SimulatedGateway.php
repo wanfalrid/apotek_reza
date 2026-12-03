@@ -34,6 +34,11 @@ class SimulatedGateway implements PaymentGateway
         return false;
     }
 
+    public function fetchStatus(Payment $payment): ?array
+    {
+        return null;
+    }
+
     public function cancel(Payment $payment): void {}
 
     public function clientConfig(): array

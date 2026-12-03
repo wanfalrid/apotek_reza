@@ -327,3 +327,36 @@ it('verifies notifications with the Signature Secret Key, and the previous one w
 
     expect($order->fresh()->payment_status)->toBe(PaymentStatus::Paid);
 });
+
+it('picks up a payment from the Status API when the notification never arrives', function () {
+    useMidtrans();
+    $order = placedOrder($this->customer);
+    Http::fake([
+        'app.sandbox.midtrans.com/snap/*' => Http::response(['token' => 'snap-1', 'redirect_url' => 'x'], 201),
+        'api.sandbox.midtrans.com/v2/*/status' => Http::sequence()
+            ->push(['status_code' => '404', 'status_message' => "Transaction doesn't exist."])
+            ->push(['status_code' => '200', 'transaction_status' => 'settlement', 'gross_amount' => '30000.00', 'payment_type' => 'bank_transfer', 'order_id' => $order->code.'-1']),
+    ]);
+    payOrder($this->customer, $order, 'midtrans')->assertOk();
+
+    // First look: the buyer has not paid yet.
+    $this->actingAs($this->customer)->withHeaders(spa())->getJson("/api/orders/{$order->code}")->assertJsonPath('data.payment_status', 'pending');
+
+    // Later, the scheduled sync finds the settlement.
+    $this->artisan('payments:sync')->assertSuccessful();
+    expect($order->fresh()->payment_status)->toBe(PaymentStatus::Paid)
+        ->and($order->fresh()->status)->toBe(OrderStatus::Diproses);
+});
+
+it('does not trust a status response with the wrong amount', function () {
+    useMidtrans();
+    $order = placedOrder($this->customer);
+    Http::fake([
+        'app.sandbox.midtrans.com/snap/*' => Http::response(['token' => 'snap-1', 'redirect_url' => 'x'], 201),
+        'api.sandbox.midtrans.com/v2/*/status' => Http::response(['status_code' => '200', 'transaction_status' => 'settlement', 'gross_amount' => '1000.00']),
+    ]);
+    payOrder($this->customer, $order, 'midtrans')->assertOk();
+    $this->artisan('payments:sync')->assertSuccessful();
+
+    expect($order->fresh()->payment_status)->not->toBe(PaymentStatus::Paid);
+});
