@@ -27,15 +27,22 @@ async function open(viewport = { width: 1440, height: 900 }, extra = {}) {
 }
 
 /** Scroll like a visitor (wheel), so Lenis and the scene timeline follow. */
+// Lenis eases behind its target, so after each burst of wheel steps wait for it to settle and
+// correct any overshoot.
 async function scrollToSection(page, id) {
-  for (let i = 0; i < 80; i++) {
-    const d = await page.evaluate((id) => {
-      const r = document.getElementById(id).getBoundingClientRect()
-      return r.top + r.height / 2 - innerHeight / 2
-    }, id)
-    if (Math.abs(d) < 40) break
-    await page.mouse.wheel(0, Math.max(-900, Math.min(900, d)))
-    await page.waitForTimeout(90)
+  const offset = () => page.evaluate((id) => {
+    const r = document.getElementById(id).getBoundingClientRect()
+    return r.top + r.height / 2 - innerHeight / 2
+  }, id)
+  for (let round = 0; round < 4; round++) {
+    for (let i = 0; i < 80; i++) {
+      const d = await offset()
+      if (Math.abs(d) < 40) break
+      await page.mouse.wheel(0, Math.max(-900, Math.min(900, d)))
+      await page.waitForTimeout(90)
+    }
+    await page.waitForTimeout(1200)
+    if (Math.abs(await offset()) < 40) break
   }
   await page.waitForTimeout(1800)
 }
@@ -399,9 +406,10 @@ const groups = {
         await page.waitForTimeout(90)
       }
     }
+    // The camera eases toward a far chapter for a few seconds, then the loop sleeps 2 s later.
     const idleAt = async (page, c) => {
       await scrollToChapter(page, c)
-      await page.waitForTimeout(4500)
+      await page.waitForTimeout(7000)
       const d0 = await page.evaluate(() => window.__draws)
       await page.waitForTimeout(2000)
       return (await page.evaluate(() => window.__draws)) - d0
@@ -443,6 +451,9 @@ const groups = {
     const pinAt = () => page.locator('[data-hud="map.home"]').evaluate((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top } })
     const slider = page.getByRole('slider')
     await slider.focus()
+    const where = async () => page.evaluate(() => { const r = document.getElementById('layanan').getBoundingClientRect(); return `top=${Math.round(r.top)} h=${Math.round(r.height)} vh=${innerHeight} y=${Math.round(scrollY)}` })
+    const w0 = await where()
+    check('map callout shown before using the arrows', (await waitHud(page, 'map.home', true, 6000)) >= 0, `${w0} | ${await where()}`)
     const a = await pinAt()
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
     await page.waitForTimeout(500)
@@ -450,7 +461,8 @@ const groups = {
     for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
     await page.waitForTimeout(500)
     const c2 = await pinAt()
-    check('ArrowRight moves the pin right, ArrowUp moves it up', b.x > a.x + 10 && c2.y < b.y - 10, `→ dx=${Math.round(b.x - a.x)} ↑ dy=${Math.round(c2.y - b.y)}`)
+    const dbg = await page.evaluate(() => { const e = document.querySelector('[data-hud="map.home"]'); return e ? `${e.style.transform} vis=${e.dataset.visible}` : 'none' })
+    check('ArrowRight moves the pin right, ArrowUp moves it up', b.x > a.x + 10 && c2.y < b.y - 10, `→ dx=${Math.round(b.x - a.x)} ↑ dy=${Math.round(c2.y - b.y)} ${dbg} ${await slider.getAttribute('aria-valuetext')}`)
 
     check('false privacy claim removed', !/hanya bisa dibaca Anda dan apoteker/.test(await page.locator('#konsultasi').innerText()))
     // Auto-playing example chat and scroll-driven scan are not announced until the visitor acts.
@@ -503,10 +515,13 @@ const groups = {
     await pp.locator('canvas').waitFor({ timeout: 30000 })
     await pp.waitForTimeout(2500)
     await scrollToSection(pp, 'layanan')
+    // A spot on the map well away from the pin (touching the pin itself grabs it).
     const spot = await pp.evaluate(() => {
+      const pin = document.querySelector('[data-hud="map.home"]')?.getBoundingClientRect()
       for (let y = innerHeight - 40; y > 80; y -= 20) for (const x of [24, innerWidth - 24]) {
         const e = document.elementFromPoint(x, y)
-        if (e?.classList.contains('cursor-crosshair')) return { x, y }
+        const far = !pin || Math.hypot(x - pin.left, y - pin.top) > 220
+        if (far && e?.classList.contains('cursor-crosshair')) return { x, y }
       }
       return null
     })
