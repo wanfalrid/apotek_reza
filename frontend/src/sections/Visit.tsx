@@ -11,7 +11,7 @@ export function Visit() {
       <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
         <div className="mx-auto max-w-[52rem] text-center">
           <p className="eyebrow" data-reveal>
-            05 · Kunjungi
+            06 · Kunjungi
           </p>
           <h2
             id="kunjungi-title"

@@ -2,6 +2,9 @@ import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { LAST_CHAPTER, damp, layout, motion, scrollState } from '../lib/store'
+import { projectAnchors } from './anchors'
+import { keepAlive } from './frameloop'
+import { stageProgress, stageVisibility } from './stages/visibility'
 import { buildSceneTimeline, sceneState as s } from './timeline'
 
 const pos = new Vector3()
@@ -22,7 +25,17 @@ export function Director() {
     const delta = Math.min(dt, 1 / 20)
     scrollState.current += (scrollState.target - scrollState.current) * damp(motion.reduced ? 14 : 2.8, delta)
     if (Math.abs(scrollState.target - scrollState.current) < 1e-4) scrollState.current = scrollState.target
+    else keepAlive()
     timeline.progress(scrollState.current / LAST_CHAPTER)
+
+    const vis = stageVisibility(scrollState.current)
+    s.deskVis = vis.desk
+    s.orbitsVis = vis.orbits
+    s.rxVis = vis.rx
+    s.mapVis = vis.map
+    s.stationsVis = vis.stations
+    s.chatVis = vis.chat
+    Object.assign(s, stageProgress(scrollState.current))
 
     const aspect = size.width / size.height
     // Portrait screens: pull back so the capsule fits, and keep the subject centred.
@@ -42,6 +55,8 @@ export function Director() {
     camera.lookAt(look)
     camera.translateX(-s.offsetX * offsetScale)
     if (aspect < 1) camera.translateY(-s.lift * 1.45 * distanceScale * 0.7)
+    camera.updateMatrixWorld()
+    projectAnchors(camera, size.width, size.height)
   })
 
   return null

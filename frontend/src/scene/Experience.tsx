@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { Canvas } from '@react-three/fiber'
+import { PerformanceMonitor } from '@react-three/drei'
 import { NoToneMapping } from 'three'
 import { device } from '../lib/store'
 import { Capsule } from './Capsule'
 import { Director } from './Director'
+import { FrameDriver } from './frameloop'
 import { Effects } from './Effects'
 import { Granules } from './Granules'
 import { Studio } from './Studio'
@@ -14,14 +17,19 @@ type ExperienceProps = {
 
 /** The single fixed WebGL layer behind the page. */
 export default function Experience({ capsuleGltf }: ExperienceProps) {
+  // Lowered step by step when the device cannot keep up (PerformanceMonitor below).
+  const [maxDpr, setMaxDpr] = useState(device.lowPower ? 1.5 : 2)
   return (
     <div className="scene-in pointer-events-none fixed inset-0" aria-hidden="true">
       <Canvas
-        dpr={[1, device.lowPower ? 1.5 : 2]}
+        frameloop="demand"
+        dpr={[1, maxDpr]}
         gl={{ antialias: false, stencil: false, powerPreference: 'high-performance', toneMapping: NoToneMapping }}
         camera={{ fov: 32, near: 0.05, far: 60, position: [0, 0.5, 9] }}
         fallback={<StaticCapsule />}
       >
+        <PerformanceMonitor onDecline={() => setMaxDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))} flipflops={3} />
+        <FrameDriver />
         <Director />
         <Studio />
         <Capsule useGltf={capsuleGltf} />

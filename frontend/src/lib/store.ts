@@ -3,7 +3,7 @@
  * Kept outside React so per-frame reads/writes never trigger re-renders.
  */
 
-export const CHAPTERS = ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'kunjungi'] as const
+export const CHAPTERS = ['hero', 'katalog', 'resep', 'layanan', 'cara-pesan', 'konsultasi', 'kunjungi'] as const
 export type ChapterId = (typeof CHAPTERS)[number]
 export const LAST_CHAPTER = CHAPTERS.length - 1
 
@@ -24,6 +24,27 @@ export const dragState = {
   y: 0,
   vx: 0,
   vy: 0,
+}
+
+export type ChatTopic = 'penggunaan_obat' | 'dosis' | 'efek_samping' | 'interaksi'
+
+/**
+ * What the visitor did in the DOM, read by the 3D stages every frame.
+ * Times are performance.now() milliseconds (0 = never).
+ */
+export const interactState = {
+  /** Chapter 1: "Buka kapsul" pressed. */
+  openPulse: 0,
+  /** Chapter 2: slug of the category card under the pointer or focused. */
+  hoverCategory: null as string | null,
+  /** Chapter 3: "Pindai resep" pressed. */
+  scanAt: 0,
+  /** Chapter 4: the home pin on the schematic map, in map units around the pharmacy. */
+  homePin: { x: 2.4, z: 1.6 },
+  /** Chapter 5: step chosen with the step chips (null = follow the scroll). */
+  activeStation: null as number | null,
+  /** Chapter 6: topic of the example conversation. */
+  chatTopic: 'penggunaan_obat' as ChatTopic,
 }
 
 /** Written by the Director each frame from the canvas aspect ratio. */
