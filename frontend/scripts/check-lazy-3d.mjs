@@ -5,7 +5,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 const dir = new URL('../dist/assets/', import.meta.url)
 // Entry, landing and shop chunks; ProductDetail may only reach the 3D viewer through a dynamic import.
 const eager = readdirSync(dir).filter((f) => /^(index|Home|Products|ProductDetail|Cart)-.*\.js$/.test(f))
-const bad = eager.filter((f) => /from\s*"\.\/webgl-[^"]+\.js"|import\s*"\.\/webgl-/.test(readFileSync(new URL(f, dir), 'utf8')))
+// Follows static imports between chunks, so a shared chunk that pulls in three.js is caught too.
+const staticImports = (f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/(?:from\s*|import\s*)"\.\/([^"]+\.js)"/g)].map((m) => m[1])
+const reachesWebgl = (f, seen = new Set()) => {
+  if (seen.has(f)) return false
+  seen.add(f)
+  return staticImports(f).some((g) => /^webgl-/.test(g) || reachesWebgl(g, seen))
+}
+const bad = eager.filter((f) => reachesWebgl(f))
 if (!eager.length) throw new Error('no index/Home chunks found: build first')
 if (bad.length) {
   console.error(`3D is not lazy: ${bad.join(', ')} import the webgl chunk`)

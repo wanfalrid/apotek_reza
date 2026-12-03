@@ -20,6 +20,8 @@ const look = new Vector3()
  */
 const scratch = new Vector3()
 let lastPose = 0
+const visOut = {} as ReturnType<typeof stageVisibility>
+const progOut = { scan: 0, station: 0, chatT: 0 }
 
 export function Director() {
   const timeline = useMemo(() => buildSceneTimeline(s), [])
@@ -46,14 +48,14 @@ export function Director() {
     lastPose = motion.reduced ? Math.round(scrollState.current) : scrollState.current
     timeline.progress(lastPose / LAST_CHAPTER)
 
-    const vis = stageVisibility(scrollState.current)
+    const vis = stageVisibility(scrollState.current, visOut)
     s.deskVis = vis.desk
     s.orbitsVis = vis.orbits
     s.rxVis = vis.rx
     s.mapVis = vis.map
     s.stationsVis = vis.stations
     s.chatVis = vis.chat
-    Object.assign(s, stageProgress(scrollState.current))
+    Object.assign(s, stageProgress(scrollState.current, progOut))
 
     const aspect = size.width / size.height
     // Portrait screens: pull back so the capsule fits, and keep the subject centred.

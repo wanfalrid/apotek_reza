@@ -567,6 +567,37 @@ const groups = {
       await ctx.close()
     }
   },
+  async kecil() {
+    // No active categories: the fallback cards link to the whole catalogue, not to empty categories.
+    const empty = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+    await empty.route('**/api/categories', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"data":[]}' }))
+    const e = await empty.newPage()
+    await e.goto(`${BASE}/`)
+    await e.locator('#katalog li a').first().waitFor({ state: 'attached', timeout: 20000 })
+    await e.waitForTimeout(1500)
+    const hrefs = await e.locator('#katalog li a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+    check('no categories: catalogue cards link to /produk', hrefs.length > 0 && hrefs.every((h) => h === '/produk'), [...new Set(hrefs)].join(','))
+    await empty.close()
+
+    const page = await open()
+    await scrollToSection(page, 'layanan')
+    const slider = page.getByRole('slider')
+    const n0 = Number(await slider.getAttribute('aria-valuenow'))
+    await slider.focus()
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(300)
+    const n1 = Number(await slider.getAttribute('aria-valuenow'))
+    check('pin slider reports the distance in aria-valuenow', n0 > 0 && n1 !== n0, `${n0} → ${n1}`)
+    // Rotation to a phone: the callout text (not only its anchor) stays on screen.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(2500)
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('[data-hud][data-visible="true"]')].filter((h) => {
+      const r = h.lastElementChild.getBoundingClientRect()
+      return r.left < 0 || r.right > innerWidth
+    }).map((h) => h.dataset.hud))
+    check('390 px: callout text stays inside the screen', clipped.length === 0, clipped.join(','))
+    await page.context().close()
+  },
 }
 
 try {

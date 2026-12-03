@@ -248,6 +248,47 @@ const groups = {
     check('after returning to a cached product the package still turns', Math.abs((await yaw()) - y0) > 20, `${y0}° → ${await yaw()}°`)
     await ctx.close()
   },
+  async kecil() {
+    const ctx0 = await context()
+    const p0 = await ctx0.newPage()
+    await p0.goto(`${BASE}/produk`)
+    const list = await p0.evaluate(async () => (await fetch('/api/products?per_page=48')).json())
+    const free = list.data.find((p) => !p.requires_prescription && !p.image_url)
+    await p0.goto(`${BASE}/produk/${free.slug}`)
+    await p0.locator('[data-yaw] canvas').waitFor({ timeout: 10000 })
+    const v = p0.locator('[data-yaw]')
+    check('the 3D viewer is a slider for assistive tech', (await v.getAttribute('role')) === 'slider' && /°/.test((await v.getAttribute('aria-valuetext')) ?? ''), `${await v.getAttribute('role')} ${await v.getAttribute('aria-valuetext')}`)
+    await ctx0.close()
+
+    const ctx = await context({ width: 390, height: 844 }, { hasTouch: true, isMobile: true })
+    const page = await ctx.newPage()
+    await page.goto(`${BASE}/produk`)
+    await page.locator('main article').first().waitFor({ timeout: 20000 })
+    await page.waitForTimeout(1000)
+    const covered = await page.evaluate(() => [...document.querySelectorAll('main article')].filter((a) => {
+      const cap = a.querySelector('[data-illustration-caption]')?.getBoundingClientRect()
+      const face = a.querySelector('[data-face]')?.getBoundingClientRect()
+      return cap && face && cap.width > 2 && !(cap.bottom <= face.top || cap.top >= face.bottom || cap.right <= face.left || cap.left >= face.right)
+    }).length)
+    check('phone cards: the caption does not cover the package', covered === 0, `${covered} cards`)
+    // A vertical swipe that starts on the viewer scrolls the page and leaves the idle rotation running.
+    await page.goto(`${BASE}/produk/${free.slug}`)
+    await page.locator('[data-yaw] canvas').waitFor({ timeout: 10000 })
+    await page.waitForTimeout(800)
+    const box = await page.locator('[data-yaw]').boundingBox()
+    const cdp = await ctx.newCDPSession(page)
+    const x = box.x + box.width / 2, y = box.y + box.height * 0.7
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - i * 25 }] }); await page.waitForTimeout(16) }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(500)
+    const yaw = () => page.locator('[data-yaw]').getAttribute('data-yaw').then(Number)
+    const a = await yaw()
+    await page.locator('[data-yaw]').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1500)
+    check('phone: scrolling over the viewer does not stop its idle rotation', (await yaw()) !== a, `${a}° → ${await yaw()}°`)
+    await ctx.close()
+  },
 }
 
 try {

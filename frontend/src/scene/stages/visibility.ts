@@ -8,8 +8,8 @@ export type StageId = keyof typeof STAGE_CHAPTER
 const REACH = 0.75
 
 /** Weight 0..1 of every stage at a (fractional) chapter position. */
-export function stageVisibility(chapter: number): Record<StageId, number> {
-  const out = {} as Record<StageId, number>
+/** `out` lets the per-frame caller reuse one object. */
+export function stageVisibility(chapter: number, out = {} as Record<StageId, number>): Record<StageId, number> {
   for (const [id, k] of Object.entries(STAGE_CHAPTER) as [StageId, number][]) {
     out[id] = smoothstep(0, 1, clamp(1 - Math.abs(chapter - k) / REACH, 0, 1))
   }
@@ -17,10 +17,9 @@ export function stageVisibility(chapter: number): Record<StageId, number> {
 }
 
 /** Progress of the animations that run inside a chapter while it is scrolled (0..1, station 0..3). */
-export function stageProgress(chapter: number) {
-  return {
-    scan: smoothstep(2.05, 2.45, chapter),
-    station: clamp((chapter - 3.72) / 0.56, 0, 1) * 3,
-    chatT: smoothstep(4.75, 5.15, chapter),
-  }
+export function stageProgress(chapter: number, out = { scan: 0, station: 0, chatT: 0 }) {
+  out.scan = smoothstep(2.05, 2.45, chapter)
+  out.station = clamp((chapter - 3.72) / 0.56, 0, 1) * 3
+  out.chatT = smoothstep(4.75, 5.15, chapter)
+  return out
 }

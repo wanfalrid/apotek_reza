@@ -47,6 +47,13 @@ export const interactState = {
   chatTopic: 'penggunaan_obat' as ChatTopic,
 }
 
+const INTERACT_DEFAULTS = { ...interactState, homePin: { ...interactState.homePin } }
+
+/** Back to the first-visit state (the home page calls this on mount, e.g. after visiting a category). */
+export function resetInteractState() {
+  Object.assign(interactState, { ...INTERACT_DEFAULTS, homePin: { ...INTERACT_DEFAULTS.homePin } })
+}
+
 /** Written by the Director each frame from the canvas aspect ratio. */
 export const layout = {
   portrait: false,

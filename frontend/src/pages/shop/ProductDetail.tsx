@@ -73,8 +73,8 @@ export default function ProductDetail() {
           ) : (
             <PackageIllustration product={product} className="rounded-3xl">
               {show3d && spec ? (
-                <ViewerBoundary key={product.slug} fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
-                  <Suspense fallback={<PackageArt spec={spec} name={product.name} className="size-full" />}>
+                <ViewerBoundary key={product.slug} fallback={<PackageArt spec={spec} name={product.name} className="size-full" decorative />}>
+                  <Suspense fallback={<PackageArt spec={spec} name={product.name} className="size-full" decorative />}>
                     <PackageViewer spec={spec} name={product.name} />
                   </Suspense>
                 </ViewerBoundary>

@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { gsap } from 'gsap'
 import { Navbar } from '../components/Navbar'
 import { useScrollDriver } from '../lib/scroll'
-import { motion } from '../lib/store'
+import { motion, resetInteractState } from '../lib/store'
 import { HudLayer } from '../components/landing/HudLayer'
 import { ViewerBoundary } from '../components/shop/ViewerBoundary'
 import { hasWebGL } from '../lib/weakDevice'
@@ -26,6 +26,8 @@ export default function Home() {
   useScrollDriver()
   // three.js needs WebGL2: without it (or if the context fails) the page works without the 3D scene.
   const webgl = useMemo(hasWebGL, [])
+
+  useEffect(resetInteractState, [])
 
   useEffect(() => {
     if (motion.reduced) return

@@ -23,11 +23,16 @@ export const isPrescriptionCategory = (c: { slug: string; icon: string | null })
 export function orbitLayout(categories: OrbitCategory[], max = 8): Orbit[] {
   let list = categories
   if (list.length > max) {
-    const rest = list.slice(max - 1)
-    list = [
-      ...list.slice(0, max - 1),
-      { slug: 'lainnya', name: 'Lainnya', icon: null, products_count: rest.reduce((s, c) => s + (c.products_count ?? 0), 0) },
-    ]
+    // The prescription category always keeps its own (red) orbit; the others beyond the limit fold
+    // into "Lainnya", whose count therefore never includes prescription products.
+    const room = max - 1 - list.filter(isPrescriptionCategory).length
+    const kept: OrbitCategory[] = []
+    const rest: OrbitCategory[] = []
+    for (const c of list) {
+      if (isPrescriptionCategory(c) || kept.filter((k) => !isPrescriptionCategory(k)).length < room) kept.push(c)
+      else rest.push(c)
+    }
+    list = [...kept, { slug: 'lainnya', name: 'Lainnya', icon: null, products_count: rest.reduce((s, c) => s + (c.products_count ?? 0), 0) }]
   }
 
   return list.map((c, i) => {
@@ -45,4 +50,10 @@ export function orbitLayout(categories: OrbitCategory[], max = 8): Orbit[] {
       share: 1 / list.length,
     }
   })
+}
+
+/** The orbit a category card lights up: its own, or "Lainnya" when it was folded into it. */
+export function orbitSlugFor(slug: string | null, orbits: Orbit[]): string | null {
+  if (!slug || orbits.some((o) => o.slug === slug)) return slug
+  return orbits.some((o) => o.slug === 'lainnya') ? 'lainnya' : slug
 }

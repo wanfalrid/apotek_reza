@@ -3,11 +3,11 @@ import { Link } from 'react-router'
 import { IconArrow } from '../components/Icons'
 import { HudLabel } from '../components/landing/HudLayer'
 import { CategoryIcon } from '../components/shop/CategoryIcon'
-import { isPrescriptionCategory, orbitLayout, type Orbit } from '../lib/landing/orbits'
+import { isPrescriptionCategory, orbitLayout, orbitSlugFor, type Orbit } from '../lib/landing/orbits'
 import { interactState } from '../lib/store'
 import { useCategories } from '../lib/shop'
 import { keepAlive } from '../scene/frameloop'
-import { orbitStore } from '../scene/orbitStore'
+import { setOrbits } from '../scene/orbitStore'
 
 type Category = {
   title: string
@@ -63,7 +63,7 @@ const CATEGORIES: Category[] = [
 /** Card copy for the known slugs when the admin left the description empty (and while loading). */
 const FALLBACK = new Map(CATEGORIES.map((c) => [c.slug, c]))
 
-type Card = { slug: string; title: string; body: string; icon: string | null; prescription: boolean; count: number | null }
+type Card = { slug: string; title: string; body: string; icon: string | null; prescription: boolean; count: number | null; href: string }
 
 function useCards(): { cards: Card[]; orbits: Orbit[] } {
   const { data } = useCategories()
@@ -79,12 +79,18 @@ function useCards(): { cards: Card[]; orbits: Orbit[] } {
         icon: c.icon,
         prescription: isPrescriptionCategory(c),
         count: c.products_count ?? null,
+        href: `/produk?kategori=${c.slug}`,
       }))
-    : CATEGORIES.map((c) => ({ slug: c.slug, title: c.title, body: c.body, icon: c.icon, prescription: !!c.prescription, count: null }))
+    : // Static cards while loading or when the API fails; with no active categories at all they
+      // link to the whole catalogue instead of to empty categories.
+      CATEGORIES.map((c) => ({
+        slug: c.slug, title: c.title, body: c.body, icon: c.icon, prescription: !!c.prescription, count: null,
+        href: data ? '/produk' : `/produk?kategori=${c.slug}`,
+      }))
 
   // Share the layout with the 3D orbits (only once real categories arrived).
   useEffect(() => {
-    if (orbits.length) orbitStore.orbits = orbits
+    if (orbits.length) setOrbits(orbits)
   }, [orbits])
   return { cards, orbits }
 }
@@ -93,7 +99,7 @@ export function Catalog() {
   const { cards, orbits } = useCards()
   const [hot, setHot] = useState<string | null>(null)
   const point = (slug: string | null) => {
-    interactState.hoverCategory = slug
+    interactState.hoverCategory = orbitSlugFor(slug, orbits)
     setHot(slug)
     keepAlive()
   }
@@ -122,7 +128,7 @@ export function Catalog() {
           </header>
 
           <ul className="mt-10 grid gap-3 sm:grid-cols-2" onPointerLeave={() => point(null)}>
-            {cards.map(({ title, body, icon, slug, prescription }, i) => (
+            {cards.map(({ title, body, icon, slug, prescription, href }, i) => (
               <li
                 key={slug}
                 data-reveal
@@ -138,7 +144,7 @@ export function Catalog() {
                 <h3 className="mt-5 text-[1.15rem] leading-snug font-semibold tracking-[-0.015em]">{title}</h3>
                 <p className="mt-2 flex-1 text-[0.94rem] leading-relaxed text-ink-soft">{body}</p>
                 <Link
-                  to={`/produk?kategori=${slug}`}
+                  to={href}
                   className="mt-5 inline-flex min-h-11 items-center gap-1.5 self-start text-[0.9rem] font-semibold text-primary"
                 >
                   {prescription ? 'Lihat obat resep' : 'Lihat produk'} <IconArrow className="size-4" />
