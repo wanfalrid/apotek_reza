@@ -4,7 +4,7 @@ Aplikasi web Apotek Reza (Sindangkasih, Purwakarta): landing page 3D, toko obat 
 resep, pembayaran (Midtrans, COD, bayar di apotek), pengantaran oleh staf apotek dengan lacak posisi
 langsung, konsultasi apoteker, dan panel admin.
 
-Produksi: https://apotekreza.duckdns.org
+Produksi: https://apotekreza.my.id
 
 ```
 frontend/   React 19 + Vite + TypeScript: landing 3D (R3F), toko, panel pelanggan/apoteker/kurir/admin
@@ -147,6 +147,10 @@ Contoh di bawah sama dengan server produksi saat ini (2 vCPU, 2 GB RAM).
    aktifkan, lalu HTTPS: `sudo certbot --nginx -d domain-anda --redirect`. Satu domain melayani SPA,
    `/api`, `/sanctum`, `/storage`, dan WebSocket `/app` (diteruskan ke Reverb), sehingga cookie sesi
    berjalan tanpa CORS.
+   Domain lama (`apotekreza.duckdns.org`, `apotekreza-uji.duckdns.org`) dan `www` dialihkan 301 ke
+   `apotekreza.my.id` / `uji.apotekreza.my.id` lewat `deploy/nginx/apotek-reza-redirects.conf`.
+   Saat pindah domain, ubah juga `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, dan
+   `REVERB_ALLOWED_ORIGINS` di `backend/.env`, lalu `php artisan config:cache` dan restart Reverb/queue.
 6. **Supervisor** (queue worker + Reverb): `deploy/supervisor/apotek-reza.conf` ke
    `/etc/supervisor/conf.d/`, lalu `sudo supervisorctl reread && sudo supervisorctl update`.
 7. **Scheduler**: `/etc/cron.d/apotek-reza` berisi
@@ -159,7 +163,7 @@ Contoh di bawah sama dengan server produksi saat ini (2 vCPU, 2 GB RAM).
 
 ## Situs pratinjau
 
-Perubahan tampilan ditinjau dulu di https://apotekreza-uji.duckdns.org (Basic Auth; kredensial di
+Perubahan tampilan ditinjau dulu di https://uji.apotekreza.my.id (Basic Auth; kredensial di
 `~/apotek-reza-pratinjau.txt` di server; `X-Robots-Tag: noindex`). Pratinjau hanya berisi frontend sebuah
 branch dan memakai backend produksi yang sama (`deploy/nginx/apotek-reza-uji.conf`).
 
@@ -167,7 +171,7 @@ branch dan memakai backend produksi yang sama (`deploy/nginx/apotek-reza-uji.con
 bash /var/www/apotek_reza_uji/deploy/preview.sh feat/landing-3d   # build ulang pratinjau dari branch
 ```
 
-Untuk e2e terhadap pratinjau: `BASE_URL=https://apotekreza-uji.duckdns.org PREVIEW_USER=uji PREVIEW_PASS=…`.
+Untuk e2e terhadap pratinjau: `BASE_URL=https://uji.apotekreza.my.id PREVIEW_USER=uji PREVIEW_PASS=…`.
 
 ## Backup dan pemulihan
 

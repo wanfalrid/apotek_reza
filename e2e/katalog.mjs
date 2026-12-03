@@ -1,9 +1,9 @@
 // Catalogue packaging illustrations (stand-in until product photos exist). Runs against the preview:
-//   BASE_URL=https://apotekreza-uji.duckdns.org PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node katalog.mjs [group]
+//   BASE_URL=https://uji.apotekreza.my.id PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node katalog.mjs [group]
 import { chromium } from 'playwright-core'
 import { CHROME, prepareOutput } from './support.mjs'
 
-const BASE = process.env.BASE_URL ?? 'https://apotekreza-uji.duckdns.org'
+const BASE = process.env.BASE_URL ?? 'https://uji.apotekreza.my.id'
 const out = prepareOutput(import.meta.url)
 const only = process.argv[2]
 const results = []
