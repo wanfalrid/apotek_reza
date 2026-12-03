@@ -17,3 +17,9 @@ it('a product with a photo has no illustration caption', () => {
   const html = renderToStaticMarkup(<ProductImage product={{ ...product, image_url: '/a.png' }} caption="below" />)
   expect(html).not.toContain('Ilustrasi kemasan')
 })
+
+it('the drawing is decorative where the caption and the product name are already read', () => {
+  const html = renderToStaticMarkup(<ProductImage product={product} />)
+  expect(html).toMatch(/<svg[^>]*aria-hidden="true"/)
+  expect(html).not.toMatch(/<svg[^>]*role="img"/)
+})

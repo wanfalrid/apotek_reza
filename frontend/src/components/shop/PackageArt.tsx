@@ -5,11 +5,17 @@ import { wrapLabel, type PackagingSpec } from '../../lib/packaging'
  * Static packaging illustration (SVG, 200×200 view box) drawn from a PackagingSpec: shaded so it
  * reads as an object, with the product name and unit printed on the label. No WebGL.
  */
-export function PackageArt({ spec, name, className = '' }: { spec: PackagingSpec; name: string; className?: string }) {
+/** decorative: the caption and the product name next to it already say what this is (aria-hidden). */
+export function PackageArt({ spec, name, className = '', decorative = false }: { spec: PackagingSpec; name: string; className?: string; decorative?: boolean }) {
   const id = useId().replace(/:/g, '')
   const g = (k: string) => `${id}-${k}`
   return (
-    <svg viewBox="0 0 200 200" role="img" aria-label={`Ilustrasi kemasan ${name}`} data-kind={spec.kind} className={className}>
+    <svg
+      viewBox="0 0 200 200"
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Ilustrasi kemasan ${name}` })}
+      data-kind={spec.kind}
+      className={className}
+    >
       <defs>
         <linearGradient id={g('face')} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={spec.body} />

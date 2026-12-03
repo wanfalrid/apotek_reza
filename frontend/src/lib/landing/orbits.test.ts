@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { orbitLayout } from './orbits'
+import { orbitLayout, orbitSlugFor } from './orbits'
 
 const cat = (slug: string, icon = 'tablet', n = 3) => ({ slug, name: slug, icon, products_count: n })
 
@@ -16,4 +16,20 @@ it('more than max folds into Lainnya', () => {
   const o = orbitLayout(Array.from({ length: 11 }, (_, i) => cat(`k${i}`)))
   expect(o).toHaveLength(8)
   expect(o[7]).toMatchObject({ slug: 'lainnya', name: 'Lainnya', count: 12 })
+})
+
+it('more than max: the prescription category keeps its own orbit and is not summed into Lainnya', () => {
+  const cats = Array.from({ length: 10 }, (_, i) => cat(`k${i}`))
+  cats[9] = cat('obat-resep', 'prescription', 5)
+  const o = orbitLayout(cats)
+  expect(o).toHaveLength(8)
+  expect(o.some((x) => x.slug === 'obat-resep' && x.prescription && x.count === null)).toBe(true)
+  expect(o.find((x) => x.slug === 'lainnya')).toMatchObject({ count: 9 }) // k6, k7, k8 × 3
+})
+
+it('a folded category points at the Lainnya orbit', () => {
+  const o = orbitLayout(Array.from({ length: 11 }, (_, i) => cat(`k${i}`)))
+  expect(orbitSlugFor('k9', o)).toBe('lainnya')
+  expect(orbitSlugFor('k2', o)).toBe('k2')
+  expect(orbitSlugFor(null, o)).toBeNull()
 })

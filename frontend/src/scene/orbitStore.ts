@@ -2,6 +2,17 @@ import type { Orbit } from '../lib/landing/orbits'
 
 /** The category orbits, set by the Katalog section once categories load and read by the scene. */
 export const orbitStore: { orbits: Orbit[] } = { orbits: [] }
+const listeners = new Set<() => void>()
+
+export function setOrbits(orbits: Orbit[]) {
+  orbitStore.orbits = orbits
+  listeners.forEach((fn) => fn())
+}
+
+export function subscribeOrbits(fn: () => void): () => void {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
 
 /** World-space scale of the layout radii (lib/landing/orbits gives 1.6, 2.02, …). */
 export const ORBIT_SCALE = 0.72

@@ -33,12 +33,13 @@ export function MapStage() {
   const group = useRef<Group>(null)
   const home = useRef<Group>(null)
   const store = useRef<Group>(null)
-  const { mapMat, ringMat, route } = useMemo(() => {
+  const { mapMat, ringMat, route, ringGeo } = useMemo(() => {
     const mapMat = new MeshBasicMaterial({ map: makeMapTexture(), transparent: true, depthWrite: false })
     const ringMat = new MeshBasicMaterial({ color: BRAND.blue, transparent: true, depthWrite: false })
     const geo = makeRouteGeometry()
     const route = new Line(geo, new LineDashedMaterial({ color: BRAND.blue, dashSize: 0.14, gapSize: 0.1, transparent: true }))
-    return { mapMat, ringMat, route }
+    const ringGeo = new TorusGeometry(MAP_RING, 0.012, 6, 200)
+    return { mapMat, ringMat, route, ringGeo }
   }, [])
 
   useEffect(() => {
@@ -51,9 +52,10 @@ export function MapStage() {
       mapMat.dispose()
       ringMat.dispose()
       route.geometry.dispose()
+      ringGeo.dispose()
       ;(route.material as LineDashedMaterial).dispose()
     }
-  }, [mapMat, ringMat, route])
+  }, [mapMat, ringMat, route, ringGeo])
 
   useFrame(() => {
     const g = group.current
@@ -82,7 +84,7 @@ export function MapStage() {
         <planeGeometry args={[13, 13]} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.01} material={ringMat}>
-        <primitive object={new TorusGeometry(MAP_RING, 0.012, 6, 200)} attach="geometry" />
+        <primitive object={ringGeo} attach="geometry" />
       </mesh>
       <primitive object={route} />
       <group ref={store}>

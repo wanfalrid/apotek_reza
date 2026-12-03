@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { IconArrow, IconRoute, IconStore } from '../components/Icons'
 import { HudLabel } from '../components/landing/HudLayer'
@@ -7,14 +7,15 @@ import { pinDistanceKm, shippingEstimate } from '../lib/landing/delivery'
 import { formatRupiah } from '../lib/format'
 import { useStore } from '../lib/shop'
 import { interactState } from '../lib/store'
-import { MAP_RING } from '../scene/mapConstants'
+import { MAP_RING, PIN_LIMIT } from '../scene/mapConstants'
+import { site as siteConfig } from '../config/site'
 import { messages, useSiteInfo } from '../lib/siteInfo'
 
 /** Distance and fee for the schematic home pin, with the store's real settings (fallback: 10 km, Rp5.000 + Rp1.500/km). */
 function usePinEstimate() {
   const { data } = useStore()
   const settings = {
-    radiusKm: data?.delivery_radius_km ?? 10,
+    radiusKm: data?.delivery_radius_km ?? siteConfig.deliveryRadiusKm,
     flat: data?.shipping_flat ?? 5000,
     perKm: data?.shipping_per_km ?? 1500,
   }
@@ -25,17 +26,16 @@ function usePinEstimate() {
   // Without /api/store the fee comes from fallback settings: say it is only an estimate.
   const feeLabel = data ? 'ongkir' : 'estimasi ongkir'
   const text = est.within ? `± ${kmText} km dari apotek · ${feeLabel} ${formatRupiah(est.fee!)}` : `± ${kmText} km · Di luar jangkauan antar ${settings.radiusKm} km`
-  return { text, setPin, est }
+  return { text, setPin, est, km: Math.round(km * 10) / 10, maxKm: Math.round(PIN_LIMIT * (settings.radiusKm / MAP_RING) * 10) / 10 }
 }
 
 export function Services() {
   const { site, waLink } = useSiteInfo()
-  const { text, setPin, est } = usePinEstimate()
-  const hud = useMemo(() => text, [text])
+  const { text, setPin, est, km, maxKm } = usePinEstimate()
   return (
     <section id="layanan" aria-labelledby="layanan-title" className="relative flex min-h-[150vh] items-center py-[18vh]">
       <HudLabel anchor="map.home" show tone="primary">
-        {hud}
+        {text}
       </HudLabel>
       <HudLabel anchor="map.store" show tone="accent" side="left">
         Apotek Reza
@@ -90,7 +90,7 @@ export function Services() {
             </p>
             <p className="mt-1 text-[0.82rem] text-ink-mute">Ilustrasi. Jarak sebenarnya dihitung dari titik peta saat checkout.</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <PinControl label="Posisi pin rumah di peta" valueText={text} onMove={setPin} />
+              <PinControl label="Posisi pin rumah di peta" valueText={text} valueNow={km} valueMax={maxKm} onMove={setPin} />
               <Link to="/produk" className="btn btn-primary min-h-10 px-4 text-[0.85rem]">
                 Pesan sekarang <IconArrow className="size-4" />
               </Link>

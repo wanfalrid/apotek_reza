@@ -34,7 +34,11 @@ export default function Experience({ capsuleGltf }: ExperienceProps) {
         camera={{ fov: 32, near: 0.05, far: 60, position: [0, 0.5, 9] }}
         fallback={<StaticCapsule />}
       >
-        <PerformanceMonitor onDecline={() => setMaxDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))} flipflops={3} />
+        <PerformanceMonitor
+          onDecline={() => setMaxDpr((d) => Math.max(1, +(d - 0.25).toFixed(2)))}
+          onIncline={() => setMaxDpr((d) => Math.min(device.lowPower ? 1.5 : 2, +(d + 0.25).toFixed(2)))}
+          flipflops={3}
+        />
         <FrameDriver />
         <Director />
         <Studio />

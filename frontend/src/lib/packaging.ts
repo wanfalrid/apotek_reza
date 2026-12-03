@@ -48,7 +48,7 @@ export function packagingSpec(p: Pick<Product, 'slug' | 'name' | 'unit' | 'golon
     ink: '#0b1033',
     neutral,
     lines: wrapLabel(p.name, 18, 2),
-    unit: p.unit ?? '',
+    unit: wrapLabel(p.unit ?? '', 18, 1)[0] ?? '',
   }
 }
 
@@ -59,7 +59,7 @@ export function wrapLabel(text: string, maxChars: number, maxLines: number): str
   let cur = ''
   let i = 0
   for (; i < words.length; i++) {
-    const w = words[i].length > maxChars ? words[i].slice(0, maxChars) : words[i]
+    const w = words[i].length > maxChars ? `${words[i].slice(0, maxChars - 1)}…` : words[i]
     const next = cur ? `${cur} ${w}` : w
     if (next.length <= maxChars) {
       cur = next

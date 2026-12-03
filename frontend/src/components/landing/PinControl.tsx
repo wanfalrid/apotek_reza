@@ -85,7 +85,8 @@ function screenDirectionOnMap(sx: number, sy: number) {
 }
 
 /** Chapter 4, keyboard: a slider that moves the home pin with the arrow keys (Shift for bigger steps). */
-export function PinControl({ label, valueText, onMove }: { label: string; valueText: string; onMove: Move }) {
+/** valueNow / valueMax: distance from the pharmacy in km (one decimal). */
+export function PinControl({ label, valueText, valueNow, valueMax, onMove }: { label: string; valueText: string; valueNow: number; valueMax: number; onMove: Move }) {
   const onKey = (e: KeyboardEvent) => {
     const step = e.shiftKey ? 1 : 0.25
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
@@ -103,8 +104,8 @@ export function PinControl({ label, valueText, onMove }: { label: string; valueT
         aria-label={label}
         aria-valuetext={valueText}
         aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={0}
+        aria-valuemax={valueMax}
+        aria-valuenow={valueNow}
         onKeyDown={onKey}
         className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white/80 px-4 text-[0.85rem] font-medium text-ink ring-1 ring-line focus-visible:outline-2 focus-visible:outline-primary"
       >

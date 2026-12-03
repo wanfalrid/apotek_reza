@@ -29,3 +29,15 @@ it('long names wrap to two lines with an ellipsis', () => {
 })
 
 it('short names stay on one line', () => expect(wrapLabel('Antasida', 18, 2)).toEqual(['Antasida']))
+
+it('a word longer than the line is cut with an ellipsis', () => {
+  const l = wrapLabel('Klorfeniramin maleat', 12, 2)
+  expect(l[0].endsWith('…')).toBe(true)
+  expect(l.every((x) => x.length <= 12)).toBe(true)
+})
+
+it('a long unit is shortened for the label', () => {
+  const s = packagingSpec({ slug: 'x', name: 'X', unit: 'kotak isi 10 strip @ 10 tablet salut', golongan: 'bebas', requires_prescription: false })
+  expect(s.unit.length).toBeLessThanOrEqual(18)
+  expect(s.unit.endsWith('…')).toBe(true)
+})

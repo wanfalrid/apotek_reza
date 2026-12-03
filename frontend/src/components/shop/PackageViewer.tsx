@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import type { PackagingSpec } from '../../lib/packaging'
@@ -16,8 +16,12 @@ type Shared = {
 }
 
 function Model({ spec, name, shared, wrapper }: { spec: PackagingSpec; name: string; shared: Shared; wrapper: React.RefObject<HTMLDivElement | null> }) {
-  const pkg = useMemo(() => buildPackage(spec, name), [spec, name])
-  useEffect(() => () => pkg.dispose(), [pkg])
+  const [pkg, setPkg] = useState<ReturnType<typeof buildPackage> | null>(null)
+  useEffect(() => {
+    const p = buildPackage(spec, name)
+    setPkg(p)
+    return () => p.dispose()
+  }, [spec, name])
   // Always the current canvas's invalidate (onCreated runs only once per canvas).
   shared.invalidate = useThree((s) => s.invalidate)
   const group = useRef<Group>(null)
@@ -28,11 +32,17 @@ function Model({ spec, name, shared, wrapper }: { spec: PackagingSpec; name: str
     }
     if (group.current) group.current.rotation.y = shared.yaw
     const deg = String(Math.round((shared.yaw * 180) / Math.PI))
-    if (wrapper.current && wrapper.current.dataset.yaw !== deg) wrapper.current.dataset.yaw = deg
+    const el = wrapper.current
+    if (el && el.dataset.yaw !== deg) {
+      el.dataset.yaw = deg
+      const turn = String((((Number(deg) % 360) + 360) % 360))
+      el.setAttribute('aria-valuenow', turn)
+      el.setAttribute('aria-valuetext', `Diputar ${turn}°`)
+    }
   })
   return (
     <group ref={group} rotation-x={0.12}>
-      <primitive object={pkg.group} />
+      {pkg && <primitive object={pkg.group} />}
     </group>
   )
 }
@@ -78,9 +88,12 @@ export default function PackageViewer({ spec, name }: { spec: PackagingSpec; nam
   return (
     <div
       ref={wrapper}
-      role="img"
+      role="slider"
+      aria-valuemin={0}
+      aria-valuemax={359}
       tabIndex={0}
       aria-label={`Ilustrasi kemasan 3D ${name}. Seret atau gunakan tombol panah untuk memutar.`}
+      aria-valuenow={0}
       className="size-full cursor-grab touch-pan-y focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary active:cursor-grabbing"
       onKeyDown={(e) => {
         const d = { ArrowLeft: -STEP, ArrowRight: STEP }[e.key]
@@ -90,12 +103,15 @@ export default function PackageViewer({ spec, name }: { spec: PackagingSpec; nam
       }}
       onPointerDown={(e) => {
         state.current.drag = e.clientX
-        state.current.touched = true
-        e.currentTarget.setPointerCapture(e.pointerId)
+        if (e.pointerType === 'mouse') e.currentTarget.setPointerCapture(e.pointerId)
       }}
       onPointerMove={(e) => {
         if (state.current.drag === null) return
-        turn((e.clientX - state.current.drag) * 0.012)
+        const dx = e.clientX - state.current.drag
+        // Only a horizontal movement turns the package (and stops the idle rotation); a vertical
+        // swipe is the browser's scroll (touch-pan-y) and ends in pointercancel.
+        if (Math.abs(dx) < 2) return
+        turn(dx * 0.012)
         state.current.drag = e.clientX
       }}
       onPointerUp={() => (state.current.drag = null)}

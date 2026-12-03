@@ -137,8 +137,9 @@ export function ChatStage() {
   const topicItems = texts[topic]
   return (
     <group ref={group} visible={false}>
-      {Object.values(texts)[0].map((_, i) => {
+      {Array.from({ length: Math.max(...Object.values(texts).map((t) => t.length)) }, (_, i) => {
         const item = topicItems[i]
+        if (!item) return null
         const h = BUBBLE_W * item.aspect
         return (
           <group key={i} ref={(b) => (bubbles.current[i] = b)} visible={false}>

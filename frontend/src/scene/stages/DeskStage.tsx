@@ -8,11 +8,9 @@ import { sceneState as s } from '../timeline'
 
 const FLOOR_Y = -1.55
 const pointer = { x: 0, y: 0 }
-if (typeof window !== 'undefined') {
-  window.addEventListener('pointermove', (e) => {
-    pointer.x = (e.clientX / innerWidth) * 2 - 1
-    pointer.y = (e.clientY / innerHeight) * 2 - 1
-  }, { passive: true })
+const onPointer = (e: PointerEvent) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1
+  pointer.y = (e.clientY / innerHeight) * 2 - 1
 }
 
 /** Chapter 1: the capsule above a pharmacist's work mat with a mortar, blister, bottle and spoon. */
@@ -52,7 +50,12 @@ export function DeskStage() {
     })
     if (domes.current) domes.current.instanceMatrix.needsUpdate = true
     if (pills.current) pills.current.instanceMatrix.needsUpdate = true
+    window.addEventListener('pointermove', onPointer, { passive: true })
     return () => {
+      window.removeEventListener('pointermove', onPointer)
+      for (const part of Object.values(parts)) {
+        for (const g of Object.values(part)) if (g && typeof (g as { dispose?: unknown }).dispose === 'function') (g as { dispose(): void }).dispose()
+      }
       Object.values(mats).forEach((m: Material & { map?: { dispose(): void } | null }) => {
         m.map?.dispose()
         m.dispose()
