@@ -103,8 +103,8 @@ export function ChatStage() {
     // Close to the capsule's depth so the lens (focused on the capsule) keeps them sharp.
     g.position
       .copy(centre)
-      .addScaledVector(right, layout.portrait ? 0 : -0.55)
-      .addScaledVector(toCam, 0.55)
+      .addScaledVector(right, layout.portrait ? 0 : -0.95)
+      .addScaledVector(toCam, 1.05)
     g.position.y += layout.portrait ? 1.35 : 0.15
     g.quaternion.copy(camera.quaternion)
     g.scale.setScalar(layout.portrait ? 0.55 : 0.62)
