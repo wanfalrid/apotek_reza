@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a branch's frontend into the preview site (https://apotekreza-uji.duckdns.org).
+# Build a branch's frontend into the preview site (https://uji.apotekreza.my.id).
 # Usage on the server: bash /var/www/apotek_reza/deploy/preview.sh feat/landing-3d
 # The preview talks to the production backend; only the SPA differs.
 set -euo pipefail

@@ -1,9 +1,9 @@
 // Landing 3D (7 chapters): structure, interactions and robustness. Runs against the preview by default:
-//   BASE_URL=https://apotekreza-uji.duckdns.org PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node landing.mjs
+//   BASE_URL=https://uji.apotekreza.my.id PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node landing.mjs
 import { chromium } from 'playwright-core'
 import { CHROME, prepareOutput } from './support.mjs'
 
-const BASE = process.env.BASE_URL ?? 'https://apotekreza-uji.duckdns.org'
+const BASE = process.env.BASE_URL ?? 'https://uji.apotekreza.my.id'
 const out = prepareOutput(import.meta.url)
 const only = process.argv[2] // optional: run one group, e.g. "struktur"
 const results = []

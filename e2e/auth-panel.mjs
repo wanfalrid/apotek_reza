@@ -1,9 +1,9 @@
 // Auth pages: the blue panel's 3D capsule and account benefits. Runs against the preview:
-//   BASE_URL=https://apotekreza-uji.duckdns.org PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node auth-panel.mjs
+//   BASE_URL=https://uji.apotekreza.my.id PREVIEW_USER=uji PREVIEW_PASS=… [RESOLVE_IP=43.134.166.162] node auth-panel.mjs
 import { chromium } from 'playwright-core'
 import { CHROME, prepareOutput } from './support.mjs'
 
-const BASE = process.env.BASE_URL ?? 'https://apotekreza-uji.duckdns.org'
+const BASE = process.env.BASE_URL ?? 'https://uji.apotekreza.my.id'
 const out = prepareOutput(import.meta.url)
 const results = []
 const check = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`)
