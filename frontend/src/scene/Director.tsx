@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { LAST_CHAPTER, damp, layout, motion, scrollState } from '../lib/store'
-import { projectAnchors } from './anchors'
+import { projectAnchors, setActiveCamera } from './anchors'
 import { keepAlive } from './frameloop'
 import { stageProgress, stageVisibility } from './stages/visibility'
 import { buildSceneTimeline, sceneState as s } from './timeline'
@@ -57,6 +57,7 @@ export function Director() {
     camera.translateX(-s.offsetX * offsetScale)
     if (aspect < 1) camera.translateY(-s.lift * 1.45 * distanceScale * 0.7)
     camera.updateMatrixWorld()
+    setActiveCamera(camera, size.width, size.height)
     projectAnchors(camera, size.width, size.height)
   })
 

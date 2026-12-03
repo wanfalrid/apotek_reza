@@ -129,6 +129,46 @@ const groups = {
     await scrollToSection(reduced, 'resep')
     check('reduced motion: all checks shown at once', (await waitHud(reduced, 'rx.stamp', true, 3000)) >= 0)
   },
+  async layanan() {
+    const page = await open()
+    const store = await page.evaluate(async () => (await (await fetch('/api/store')).json()).data)
+    await scrollToSection(page, 'layanan')
+    const readout = page.locator('#layanan [aria-live]')
+    const pinBox = async () => page.evaluate(() => {
+      const m = document.querySelector('[data-hud="map.home"]')?.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/)
+      return m ? { x: +m[1], y: +m[2] } : null
+    })
+    const parse = (t) => ({ km: Number((t.match(/± ([\d,]+) km/) || [])[1]?.replace(',', '.')), fee: Number((t.match(/Rp\s?([\d.]+)/) || [])[1]?.replace(/\./g, '')) })
+    const fee = (km) => store.shipping_flat + Math.ceil(km) * store.shipping_per_km
+
+    const start = await pinBox()
+    check('home pin is on screen', !!start, JSON.stringify(start))
+    // Drag the pin a little towards the pharmacy.
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x - 60, start.y - 20, { steps: 8 })
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+    const near = parse(await readout.innerText())
+    check('dragging shows distance and the real fee formula from /api/store', near.km > 0 && near.km <= store.delivery_radius_km && near.fee === fee(near.km), `${near.km} km → Rp ${near.fee}`)
+    await page.screenshot({ path: `${out}/layanan-peta.png` })
+
+    // Far away: outside the delivery radius.
+    await page.mouse.move(start.x - 60, start.y - 20)
+    await page.mouse.down()
+    await page.mouse.move(1430, 880, { steps: 12 })
+    await page.mouse.up()
+    await page.waitForTimeout(400)
+    check('beyond the ring: "Di luar jangkauan antar"', /Di luar jangkauan antar/.test(await readout.innerText()), (await readout.innerText()).replace(/\s+/g, ' '))
+
+    // Keyboard.
+    const before = await readout.innerText()
+    await page.getByRole('slider', { name: /pin rumah/i }).focus()
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft')
+    await page.waitForTimeout(300)
+    check('arrow keys move the pin and update the text', (await readout.innerText()) !== before, (await readout.innerText()).replace(/\s+/g, ' '))
+    check('note that the map is an illustration', /Ilustrasi/.test(await page.locator('#layanan').innerText()))
+  },
 }
 
 try {

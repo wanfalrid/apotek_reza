@@ -1,12 +1,47 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { IconArrow, IconRoute, IconStore } from '../components/Icons'
+import { HudLabel } from '../components/landing/HudLayer'
+import { PinControl, PinDragArea } from '../components/landing/PinControl'
+import { pinDistanceKm, shippingEstimate } from '../lib/landing/delivery'
+import { formatRupiah } from '../lib/format'
+import { useStore } from '../lib/shop'
+import { interactState } from '../lib/store'
+import { MAP_RING } from '../scene/stages/MapStage'
 import { messages, useSiteInfo } from '../lib/siteInfo'
+
+/** Distance and fee for the schematic home pin, with the store's real settings (fallback: 10 km, Rp5.000 + Rp1.500/km). */
+function usePinEstimate() {
+  const { data } = useStore()
+  const settings = {
+    radiusKm: data?.delivery_radius_km ?? 10,
+    flat: data?.shipping_flat ?? 5000,
+    perKm: data?.shipping_per_km ?? 1500,
+  }
+  const [pin, setPin] = useState(interactState.homePin)
+  const km = pinDistanceKm(pin, settings.radiusKm / MAP_RING)
+  const est = shippingEstimate(km, settings)
+  const kmText = km.toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  const text = est.within ? `± ${kmText} km dari apotek · ongkir ${formatRupiah(est.fee!)}` : `± ${kmText} km · Di luar jangkauan antar ${settings.radiusKm} km`
+  return { text, setPin, est }
+}
 
 export function Services() {
   const { site, waLink } = useSiteInfo()
+  const { text, setPin, est } = usePinEstimate()
+  const hud = useMemo(() => text, [text])
   return (
     <section id="layanan" aria-labelledby="layanan-title" className="relative flex min-h-[150vh] items-center py-[18vh]">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8">
-        <div className="max-w-[34rem]">
+      <HudLabel anchor="map.home" show tone="primary">
+        {hud}
+      </HudLabel>
+      <HudLabel anchor="map.store" show tone="accent" side="left">
+        Apotek Reza
+      </HudLabel>
+      <PinDragArea onMove={setPin} />
+      {/* Empty parts of the layout let the pointer through to the map; the copy stays clickable. */}
+      <div className="pointer-events-none mx-auto w-full max-w-7xl px-5 sm:px-8">
+        <div className="pointer-events-auto max-w-[34rem]">
           <header data-reveal>
             <p className="eyebrow">03 · Ambil atau kirim</p>
             <h2
@@ -45,6 +80,20 @@ export function Services() {
               </p>
             </li>
           </ul>
+
+          <div data-reveal className="panel mt-6 rounded-3xl p-5">
+            <p className="text-[0.92rem] font-semibold">Coba geser pin rumah di peta</p>
+            <p aria-live="polite" className={`mt-1 text-[1.05rem] font-semibold tabular-nums ${est.within ? 'text-primary' : 'text-accent-700'}`}>
+              {text}
+            </p>
+            <p className="mt-1 text-[0.82rem] text-ink-mute">Ilustrasi. Jarak sebenarnya dihitung dari titik peta saat checkout.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <PinControl label="Posisi pin rumah di peta" valueText={text} onMove={setPin} />
+              <Link to="/produk" className="btn btn-primary min-h-10 px-4 text-[0.85rem]">
+                Pesan sekarang <IconArrow className="size-4" />
+              </Link>
+            </div>
+          </div>
 
           <a
             data-reveal

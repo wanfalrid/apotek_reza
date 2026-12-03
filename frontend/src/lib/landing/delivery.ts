@@ -6,8 +6,8 @@
 /** Kilometres per world unit on the stylised map plane. */
 export const MAP_KM_PER_UNIT = 1.25
 
-export function pinDistanceKm(pin: { x: number; z: number }): number {
-  return Math.round(Math.hypot(pin.x, pin.z) * MAP_KM_PER_UNIT * 100) / 100
+export function pinDistanceKm(pin: { x: number; z: number }, kmPerUnit = MAP_KM_PER_UNIT): number {
+  return Math.round(Math.hypot(pin.x, pin.z) * kmPerUnit * 100) / 100
 }
 
 export function shippingEstimate(km: number, s: { radiusKm: number; flat: number; perKm: number }): { within: boolean; fee: number | null } {
