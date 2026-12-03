@@ -11,10 +11,12 @@ use RuntimeException;
 /** Midtrans Snap over its REST API (no SDK needed). */
 class MidtransGateway implements PaymentGateway
 {
+    /** @param list<string> $signatureKeys secrets accepted for notification signatures, current first */
     public function __construct(
         private string $serverKey,
         private string $clientKey,
         private bool $production = false,
+        private array $signatureKeys = [],
     ) {}
 
     public function mode(): string
@@ -64,16 +66,26 @@ class MidtransGateway implements PaymentGateway
         return ['token' => $response->json('token'), 'redirect_url' => $response->json('redirect_url')];
     }
 
-    /** signature_key = SHA512(order_id + status_code + gross_amount + server key) */
+    /**
+     * signature_key = SHA512(order_id + status_code + gross_amount + Signature Secret Key).
+     * Falls back to the Server Key when no Signature Secret Key is configured (older accounts).
+     */
     public function verifyNotification(array $payload): bool
     {
-        if (! $this->available()) {
+        $given = $payload['signature_key'] ?? null;
+        if (! $this->available() || ! is_string($given)) {
             return false;
         }
 
-        $expected = hash('sha512', ($payload['order_id'] ?? '').($payload['status_code'] ?? '').($payload['gross_amount'] ?? '').$this->serverKey);
+        $base = ($payload['order_id'] ?? '').($payload['status_code'] ?? '').($payload['gross_amount'] ?? '');
+        $secrets = array_values(array_filter($this->signatureKeys)) ?: [$this->serverKey];
+        foreach ($secrets as $secret) {
+            if (hash_equals(hash('sha512', $base.$secret), $given)) {
+                return true;
+            }
+        }
 
-        return is_string($payload['signature_key'] ?? null) && hash_equals($expected, $payload['signature_key']);
+        return false;
     }
 
     public function cancel(Payment $payment): void

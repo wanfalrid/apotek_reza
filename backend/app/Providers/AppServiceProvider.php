@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
                 (string) config('payment.midtrans.server_key'),
                 (string) config('payment.midtrans.client_key'),
                 (bool) config('payment.midtrans.is_production'),
+                [(string) config('payment.midtrans.signature_key'), (string) config('payment.midtrans.signature_key_previous')],
             );
             if ($midtrans->available()) {
                 return $midtrans;

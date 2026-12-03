@@ -310,3 +310,20 @@ it('returns the payment options straight from checkout', function () {
         ->assertJsonPath('data.payment_methods.*.value', ['midtrans', 'bayar_di_apotek'])
         ->assertJsonPath('data.open_payment', null);
 });
+
+it('verifies notifications with the Signature Secret Key, and the previous one while rotating', function () {
+    config(['payment.midtrans.signature_key' => 'sig-baru', 'payment.midtrans.signature_key_previous' => 'sig-lama']);
+    useMidtrans();
+    Http::fake(['*' => Http::response(['token' => 'snap-1', 'redirect_url' => 'x'], 201)]);
+    $order = placedOrder($this->customer);
+    payOrder($this->customer, $order, 'midtrans')->assertOk();
+    $payment = $order->payments()->first();
+
+    // Signed with the Server Key: no longer accepted once a Signature Secret Key is set.
+    $this->postJson('/api/payments/midtrans/notification', midtransNotification($payment, 'pending'))->assertForbidden();
+    // The old signature key still works during rotation, the new one too.
+    $this->postJson('/api/payments/midtrans/notification', midtransNotification($payment, 'pending', key: 'sig-lama'))->assertOk();
+    $this->postJson('/api/payments/midtrans/notification', midtransNotification($payment, 'settlement', key: 'sig-baru'))->assertOk();
+
+    expect($order->fresh()->payment_status)->toBe(PaymentStatus::Paid);
+});

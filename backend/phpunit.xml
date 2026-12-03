@@ -36,5 +36,7 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="MIDTRANS_SERVER_KEY" value=""/>
         <env name="MIDTRANS_CLIENT_KEY" value=""/>
+        <env name="MIDTRANS_SIGNATURE_KEY" value=""/>
+        <env name="MIDTRANS_SIGNATURE_KEY_PREVIOUS" value=""/>
     </php>
 </phpunit>
