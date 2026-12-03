@@ -103,7 +103,7 @@ export function ChatStage() {
     // Close to the capsule's depth so the lens (focused on the capsule) keeps them sharp.
     g.position
       .copy(centre)
-      .addScaledVector(right, layout.portrait ? 0 : -0.95)
+      .addScaledVector(right, layout.portrait ? 0 : -0.7)
       .addScaledVector(toCam, 1.05)
     g.position.y += layout.portrait ? 1.35 : 0.15
     g.quaternion.copy(camera.quaternion)
@@ -118,7 +118,7 @@ export function ChatStage() {
       // Newest at the bottom, the stack centred on the group.
       const targetY = ((rows - 1) / 2 - (i - firstVisible)) * ROW
       b.position.y += (targetY - b.position.y) * 0.18
-      b.position.x = items[i].line.from === 'apoteker' ? 0.55 : -0.55
+      b.position.x = items[i].line.from === 'apoteker' ? 0.4 : -0.4
       b.position.z = Math.sin(clock.elapsedTime * 0.8 + i) * 0.04
       const m = b.children[1] as unknown as { material: MeshBasicMaterial }
       if (m?.material) m.material.opacity = w
@@ -127,7 +127,7 @@ export function ChatStage() {
 
     if (typing.current) {
       typing.current.visible = isTyping
-      typing.current.position.set(0.55, ((rows - 1) / 2 - (rows - 1)) * ROW, 0)
+      typing.current.position.set(0.4, ((rows - 1) / 2 - (rows - 1)) * ROW, 0)
       dots.current?.children.forEach((d, i) => (d.position.y = Math.max(0, Math.sin(clock.elapsedTime * 7 - i * 0.7)) * 0.05))
     }
   })
