@@ -1,0 +1,50 @@
+<?php
+
+return [
+    'accepted' => ':Attribute harus disetujui.',
+    'array' => ':Attribute harus berupa daftar.',
+    'boolean' => ':Attribute harus bernilai benar atau salah.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'date' => ':Attribute bukan tanggal yang valid.',
+    'email' => ':Attribute harus alamat email yang valid.',
+    'enum' => ':Attribute yang dipilih tidak valid.',
+    'exists' => ':Attribute yang dipilih tidak ditemukan.',
+    'file' => ':Attribute harus berupa file.',
+    'image' => ':Attribute harus berupa gambar.',
+    'in' => ':Attribute yang dipilih tidak valid.',
+    'integer' => ':Attribute harus bilangan bulat.',
+    'max' => [
+        'array' => ':Attribute maksimal berisi :max item.',
+        'file' => ':Attribute maksimal :max kilobyte.',
+        'numeric' => ':Attribute maksimal :max.',
+        'string' => ':Attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':Attribute harus berupa file: :values.',
+    'min' => [
+        'array' => ':Attribute minimal berisi :min item.',
+        'file' => ':Attribute minimal :min kilobyte.',
+        'numeric' => ':Attribute minimal :min.',
+        'string' => ':Attribute minimal :min karakter.',
+    ],
+    'numeric' => ':Attribute harus berupa angka.',
+    'password' => [
+        'letters' => ':Attribute harus berisi minimal satu huruf.',
+        'mixed' => ':Attribute harus berisi huruf besar dan huruf kecil.',
+        'numbers' => ':Attribute harus berisi minimal satu angka.',
+        'symbols' => ':Attribute harus berisi minimal satu simbol.',
+        'uncompromised' => ':Attribute ini pernah bocor di internet. Gunakan password lain.',
+    ],
+    'regex' => 'Format :attribute tidak valid.',
+    'required' => ':Attribute wajib diisi.',
+    'string' => ':Attribute harus berupa teks.',
+    'unique' => ':Attribute sudah terdaftar.',
+
+    'attributes' => [
+        'name' => 'nama',
+        'email' => 'email',
+        'phone' => 'nomor HP',
+        'password' => 'password',
+        'role' => 'role',
+        'is_active' => 'status aktif',
+    ],
+];

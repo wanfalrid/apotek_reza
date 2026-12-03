@@ -1,0 +1,165 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/onest';
+@import '@fontsource/instrument-serif/400-italic.css';
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+  /* Sampled from public/logo.png: royal blue #00019C, red #EE0100. */
+  --color-primary: #00019c;
+  --color-primary-50: #eef0fd;
+  --color-primary-100: #dfe3fb;
+  --color-primary-200: #c2c9f6;
+  --color-primary-600: #0a14c4;
+  --color-primary-800: #00016e;
+
+  /* Red is an accent only (badges, important status). Logo red passes 4.5:1 on white only;
+     text on any other surface uses accent-700. */
+  --color-accent: #ee0100;
+  --color-accent-50: #fdecec;
+  --color-accent-700: #c10000;
+
+  --color-ink: #0b1033;
+  --color-ink-soft: #3d4566;
+  --color-ink-mute: #5f6788;
+  --color-ink-deep: #070b2e;
+  --color-on-dark: #c8cdea;
+  --color-on-dark-mute: #9aa1c8;
+
+  --color-surface: #e8ebf3;
+  --color-surface-2: #f7f8fc;
+  --color-line: rgb(11 16 51 / 0.12);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Lenis */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis:not(.lenis-autoToggle).lenis-stopped {
+    overflow: clip;
+  }
+  .lenis [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  ::selection {
+    background: var(--color-primary);
+    color: #ffffff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-600);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Panels that sit over the 3D scene: enough surface behind the text to stay readable. */
+@utility panel {
+  background: rgb(247 248 252 / 0.74);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.6) inset,
+    0 24px 48px -28px rgb(11 16 51 / 0.3);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0 1.35rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition:
+      transform 160ms var(--ease-out-expo),
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    color: #ffffff;
+  }
+  .btn-ghost {
+    background: rgb(247 248 252 / 0.62);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  @media (hover: hover) {
+    .btn-primary:hover {
+      background: var(--color-primary-600);
+    }
+    .btn-ghost:hover {
+      border-color: rgb(11 16 51 / 0.3);
+      background: rgb(247 248 252 / 0.92);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+  }
+}
+.scene-in {
+  animation: scene-in 1.6s ease-out both;
+}
