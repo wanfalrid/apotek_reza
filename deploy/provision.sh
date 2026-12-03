@@ -24,7 +24,7 @@ if ! command -v composer >/dev/null; then
 fi
 
 # Caddy (if present) would hold port 80.
-if systemctl list-unit-files | grep -q '^caddy.service'; then
+if dpkg -s caddy >/dev/null 2>&1; then
   sudo systemctl disable --now caddy || true
   sudo apt-get purge -y -qq caddy || true
 fi

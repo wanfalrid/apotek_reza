@@ -17,6 +17,8 @@ npm ci --no-audit --no-fund --silent
 npm run build --silent
 cd ..
 
+# PHP (www-data) reads the code; it and the deploy user write storage/ and bootstrap/cache/.
+sudo setfacl -R -m u:www-data:rX -m d:u:www-data:rX backend frontend/dist
 # Both the deploy user and PHP (www-data) may write here, including files created later.
 for d in backend/storage backend/bootstrap/cache; do
   sudo setfacl -R -m u:www-data:rwX -m u:"$USER":rwX "$d"
