@@ -6,8 +6,12 @@ import type { PackagingSpec } from '../lib/packaging'
 import { wrapLabel } from '../lib/packaging'
 import { makeBlister, makeBottle } from './props/desk'
 
-/** Label artwork: body colour, accent band, name lines and unit, centred in the canvas. */
-function labelTexture(spec: PackagingSpec, w: number, h: number, lines = spec.lines, band = 0.16) {
+/**
+ * Label artwork: body colour, accent band, name lines and unit, centred in the area below the band.
+ * `visible` is the fraction of the width seen from the front (≈ 0.3 for a label wrapped round a
+ * cylinder), which limits the text size.
+ */
+function labelTexture(spec: PackagingSpec, w: number, h: number, lines = spec.lines, band = 0.16, visible = 1) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -17,18 +21,23 @@ function labelTexture(spec: PackagingSpec, w: number, h: number, lines = spec.li
   g.fillStyle = spec.accent
   g.fillRect(0, 0, w, h * band)
   g.fillRect(0, h * (1 - band * 0.35), w, h * band * 0.35)
+  // Text block: name lines (1.2 em each) and the unit (0.72 em, 1.1 em line), inside the free area.
+  const areaTop = h * band
+  const areaH = h * (1 - band * 1.35)
+  const longest = Math.max(...lines.map((l) => l.length), 8)
+  const blockEm = lines.length * 1.2 + 1.1
+  const size = Math.round(Math.min((areaH * 0.8) / blockEm, (w * visible * 1.7) / longest))
+  let y = areaTop + (areaH - blockEm * size) / 2 + size * 0.95
   g.fillStyle = spec.ink
   g.textAlign = 'center'
-  // As large as the label allows: limited by the free height and by the longest line's width.
-  const longest = Math.max(...lines.map((l) => l.length), 8)
-  const free = h * (1 - band * 1.35) * 0.82
-  const size = Math.round(Math.min(free / (lines.length * 1.2 + 0.9), (w * 1.75) / longest))
   g.font = `700 ${size}px system-ui, sans-serif`
-  const top = h * 0.5 - ((lines.length - 1) * size * 1.2) / 2
-  lines.forEach((l, i) => g.fillText(l, w / 2, top + i * size * 1.2))
+  for (const l of lines) {
+    g.fillText(l, w / 2, y)
+    y += size * 1.2
+  }
   g.font = `500 ${Math.round(size * 0.72)}px system-ui, sans-serif`
   g.globalAlpha = 0.75
-  g.fillText(spec.unit, w / 2, top + lines.length * size * 1.2 + size * 0.2)
+  g.fillText(spec.unit, w / 2, y + size * 0.05)
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
   t.anisotropy = 4
@@ -57,7 +66,7 @@ export function buildPackage(spec: PackagingSpec, name: string): { group: Group;
     }
     case 'tube': {
       // Standing on its cap; label wraps the front of the body (u = 0.5 faces the camera).
-      const label = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 512, wrapLabel(name, 12, 2)), roughness: 0.45 })
+      const label = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 512, wrapLabel(name, 12, 2), 0.16, 0.3), roughness: 0.45 })
       add(new CylinderGeometry(0.4, 0.34, 1.6, 48, 1, false, -Math.PI, Math.PI * 2), label).position.y = 0.1
       add(new BoxGeometry(0.84, 0.08, 0.12), body).position.y = 0.94
       add(new CylinderGeometry(0.2, 0.2, 0.3, 32), accent).position.y = -0.84
@@ -67,7 +76,7 @@ export function buildPackage(spec: PackagingSpec, name: string): { group: Group;
       const { glass, cap } = makeBottle()
       add(glass, body)
       add(cap, accent)
-      const label = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 384, wrapLabel(name, 14, 2)), roughness: 0.6 })
+      const label = new MeshStandardMaterial({ map: labelTexture(spec, 1024, 384, wrapLabel(name, 14, 2), 0.16, 0.3), roughness: 0.6 })
       add(new CylinderGeometry(0.376, 0.376, 0.5, 48, 1, true, -Math.PI, Math.PI * 2), label).position.y = 0.42
       group.position.y = -0.6
       group.scale.setScalar(1.35)
