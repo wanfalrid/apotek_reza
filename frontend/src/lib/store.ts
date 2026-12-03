@@ -52,6 +52,8 @@ export const layout = {
   portrait: false,
   /** 0 on portrait screens (subject stays centred), 1 on wide screens (subject beside the copy). */
   sideScale: 1,
+  /** Portrait screens pull the camera back by this factor so the subject fits. */
+  distanceScale: 1,
 }
 
 export const motion = {

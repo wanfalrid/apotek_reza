@@ -107,6 +107,27 @@ const groups = {
     await page.waitForURL(`**/produk?kategori=${vit.slug}`)
     check('card link opens the category in the shop', true)
   },
+  async resep() {
+    const STEPS = ['rx.doctor', 'rx.date', 'rx.items', 'rx.usage', 'rx.sign']
+    const page = await open()
+    await scrollToSection(page, 'resep')
+    // Scrolling to the middle of the chapter already runs the scan; reset by pressing the button.
+    await page.getByRole('button', { name: 'Pindai resep' }).click()
+    const t0 = Date.now()
+    const shownAt = []
+    for (const a of [...STEPS, 'rx.stamp']) shownAt.push(await waitHud(page, a, true, 4500 - (Date.now() - t0)))
+    check('"Pindai resep": five checks appear in order, then the approval stamp, within 4 s',
+      shownAt.every((t) => t >= 0) && Date.now() - t0 <= 4500, shownAt.join(' / '))
+    const live = await page.locator('#resep [aria-live]').innerText()
+    check('progress is announced in text (aria-live)', /Disetujui apoteker/.test(live), live.replace(/\s+/g, ' ').slice(0, 80))
+    await page.screenshot({ path: `${out}/resep-stempel.png` })
+    const sheetText = await page.locator('#resep').innerText()
+    check('no medicine names in the prescription chapter', !/(amoks|parasetamol|paracetamol|amlodipin|metformin|omeprazol)/i.test(sheetText))
+
+    const reduced = await open({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
+    await scrollToSection(reduced, 'resep')
+    check('reduced motion: all checks shown at once', (await waitHud(reduced, 'rx.stamp', true, 1500)) >= 0)
+  },
 }
 
 try {

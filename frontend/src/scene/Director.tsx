@@ -43,6 +43,7 @@ export function Director() {
     const offsetScale = aspect < 1 ? 0 : Math.min(1, (aspect - 1) / 0.6)
     layout.portrait = aspect < 1
     layout.sideScale = offsetScale
+    layout.distanceScale = distanceScale
 
     const r = s.camR * distanceScale
     const cp = Math.cos(s.camPhi)
