@@ -73,11 +73,11 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
     <g transform="rotate(-8 100 110)">
       <rect x="22" y="60" width="156" height="102" rx="10" fill="#dfe3ee" />
       <rect x="22" y="60" width="156" height="102" rx="10" fill={`url(#${g('gloss')})`} opacity="0.6" />
-      <rect x="22" y="60" width="156" height="34" rx="10" fill={`url(#${g('face')})`} />
-      <rect x="22" y="88" width="156" height="4" fill={`url(#${g('accent')})`} />
+      <rect x="22" y="60" width="156" height="38" rx="10" fill={`url(#${g('face')})`} />
+      <rect x="22" y="96" width="156" height="4" fill={`url(#${g('accent')})`} />
       {Array.from({ length: 10 }, (_, i) => {
         const cx = 42 + (i % 5) * 29
-        const cy = 112 + Math.floor(i / 5) * 30
+        const cy = 117 + Math.floor(i / 5) * 27
         return (
           <g key={i}>
             <ellipse cx={cx} cy={cy} rx="11" ry="8.5" fill="#f7f8fc" stroke="#c9cfdf" strokeWidth="1" />
@@ -85,7 +85,7 @@ const DRAW: Record<PackagingSpec['kind'], Draw> = {
           </g>
         )
       })}
-      <Label spec={{ ...spec, lines: wrapLabel(name, 24, 1) }} cx={100} y={76} size={10} />
+      <Label spec={{ ...spec, lines: wrapLabel(name, 24, 1) }} cx={100} y={77} size={10} />
     </g>
   ),
   botol: ({ spec, g }) => (
