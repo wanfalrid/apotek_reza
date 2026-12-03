@@ -6,7 +6,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 sudo apt-get update -qq
-sudo apt-get install -y -qq software-properties-common ca-certificates curl unzip git ufw acl
+sudo apt-get install -y -qq software-properties-common ca-certificates curl unzip git ufw acl fail2ban
 
 # PHP 8.4 (the locked dependencies need PHP >= 8.4.1; Ubuntu 24.04 ships 8.3).
 if ! apt-cache policy | grep -q ondrej/php; then

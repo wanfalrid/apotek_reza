@@ -80,3 +80,10 @@ it('lists only the customer\'s own prescriptions and addresses', function () {
     $bobsAddress = $bob->addresses()->first();
     $this->actingAs($alice)->withHeaders(spa())->deleteJson("/api/addresses/{$bobsAddress->id}")->assertForbidden();
 });
+
+it('answers missing records without revealing internal names', function () {
+    $this->actingAs(User::factory()->customer()->create())->withHeaders(spa())
+        ->getJson('/api/orders/AR-000000-TIDAKADA')
+        ->assertNotFound()
+        ->assertExactJson(['message' => 'Data tidak ditemukan.']);
+});
