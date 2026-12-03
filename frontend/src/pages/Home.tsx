@@ -1,9 +1,11 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { gsap } from 'gsap'
 import { Navbar } from '../components/Navbar'
 import { useScrollDriver } from '../lib/scroll'
 import { motion } from '../lib/store'
 import { HudLayer } from '../components/landing/HudLayer'
+import { ViewerBoundary } from '../components/shop/ViewerBoundary'
+import { hasWebGL } from '../lib/weakDevice'
 import { Catalog } from '../sections/Catalog'
 import { Consultation } from '../sections/Consultation'
 import { Hero } from '../sections/Hero'
@@ -22,6 +24,8 @@ const CAPSULE_GLTF: string | undefined = undefined
 
 export default function Home() {
   useScrollDriver()
+  // three.js needs WebGL2: without it (or if the context fails) the page works without the 3D scene.
+  const webgl = useMemo(hasWebGL, [])
 
   useEffect(() => {
     if (motion.reduced) return
@@ -39,9 +43,13 @@ export default function Home() {
       >
         Langsung ke konten
       </a>
-      <Suspense fallback={null}>
-        <Experience capsuleGltf={CAPSULE_GLTF} />
-      </Suspense>
+      {webgl && (
+        <ViewerBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <Experience capsuleGltf={CAPSULE_GLTF} />
+          </Suspense>
+        </ViewerBoundary>
+      )}
       <HudLayer />
       <Navbar />
       <main id="konten" className="relative z-10">

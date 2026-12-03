@@ -41,7 +41,7 @@ export default function Cart() {
               {cart.data.data.map((item) => (
                 <li key={item.id} className="grid grid-cols-[4.5rem_1fr] gap-4 py-5 sm:grid-cols-[5.5rem_1fr_auto]">
                   <Link to={`/produk/${item.product.slug}`}>
-                    <ProductImage product={item.product} className="rounded-xl" />
+                    <ProductImage product={item.product} className="rounded-xl" caption="below" />
                   </Link>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

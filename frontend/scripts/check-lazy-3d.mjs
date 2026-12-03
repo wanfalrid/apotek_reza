@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 
 const dir = new URL('../dist/assets/', import.meta.url)
-const eager = readdirSync(dir).filter((f) => /^(index|Home)-.*\.js$/.test(f))
+// Entry, landing and shop chunks; ProductDetail may only reach the 3D viewer through a dynamic import.
+const eager = readdirSync(dir).filter((f) => /^(index|Home|Products|ProductDetail|Cart)-.*\.js$/.test(f))
 const bad = eager.filter((f) => /from\s*"\.\/webgl-[^"]+\.js"|import\s*"\.\/webgl-/.test(readFileSync(new URL(f, dir), 'utf8')))
 if (!eager.length) throw new Error('no index/Home chunks found: build first')
 if (bad.length) {

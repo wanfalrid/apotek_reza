@@ -538,6 +538,35 @@ const groups = {
     check('phone: swiping over the map does not move the pin', !!spot && v0 === v1, spot ? `${v0} → ${v1}` : 'no map spot found')
     await ph.close()
   },
+  // Browsers without WebGL2 (three.js needs it), or whose context fails: the page still works, without 3D.
+  async tanpawebgl() {
+    const cases = {
+      'WebGL1-only browser': () => {
+        const orig = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (type, ...a) { return type === 'webgl2' ? null : orig.call(this, type, ...a) }
+      },
+      'WebGL context fails after the probe': () => {
+        const orig = HTMLCanvasElement.prototype.getContext
+        let n = 0
+        HTMLCanvasElement.prototype.getContext = function (type, ...a) { return /webgl/.test(type) && n++ > 0 ? null : orig.call(this, type, ...a) }
+      },
+      'WebGL context creation throws': () => {
+        const orig = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (type, ...a) { if (/webgl/.test(type)) throw new Error('blocked'); return orig.call(this, type, ...a) }
+      },
+    }
+    for (const [name, init] of Object.entries(cases)) {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, httpCredentials: credentials })
+      await ctx.addInitScript(init)
+      const page = await ctx.newPage()
+      await page.goto(`${BASE}/`)
+      await page.waitForTimeout(5000)
+      const ok = (await page.locator('#hero h1').count()) === 1 && (await page.getByText('Terjadi kesalahan').count()) === 0
+      await scrollToSection(page, 'katalog').catch(() => {})
+      check(`${name}: home page works without 3D`, ok && (await page.locator('#katalog h2').count()) >= 1)
+      await ctx.close()
+    }
+  },
 }
 
 try {
