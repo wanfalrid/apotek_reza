@@ -64,7 +64,7 @@ export function Prescription() {
       className="relative flex min-h-[175vh] items-center py-[20vh]"
     >
       {RX_CHECKS.map((c, i) => (
-        <HudLabel key={c.anchor} anchor={c.anchor} show={done > i} side={i % 2 ? 'left' : 'right'}>
+        <HudLabel key={c.anchor} anchor={c.anchor} show={done > i} side={c.side}>
           ✓ {c.label}
         </HudLabel>
       ))}

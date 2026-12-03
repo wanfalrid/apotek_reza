@@ -47,7 +47,9 @@ export function RxSheetStage() {
     const pos = geo.attributes.position
     for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) / W + 0.5) * Math.PI) * 0.06 - (pos.getY(i) / H) * 0.04)
     geo.computeVertexNormals()
-    const paper = new MeshStandardMaterial({ map: canvasTexture(1024, 1414, drawPrescription), roughness: 0.9, transparent: true, side: DoubleSide })
+    const map = canvasTexture(1024, 1414, drawPrescription)
+    // Paper is bright: a touch of self-illumination keeps it white whatever the studio light does.
+    const paper = new MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.9, transparent: true, side: DoubleSide })
     const beamMat = new MeshBasicMaterial({ color: '#3d4fe0', transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })
     const stampMat = new MeshBasicMaterial({ map: canvasTexture(512, 256, drawStamp), transparent: true, opacity: 0, depthWrite: false })
     return { geo, paper, beamMat, stampMat }
